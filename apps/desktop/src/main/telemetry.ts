@@ -69,7 +69,7 @@ export function startDesktopTelemetry(input: {
   const now = input.now ?? (() => new Date());
   const store = createTelemetryStore(input.path, input.persistence);
   const endpoint = resolveTelemetryEndpoint(input.endpointOverride, input.isOfficialBuild);
-  const eventsEndpoint = endpoint === undefined ? undefined : resolveTelemetryEventsEndpoint(endpoint);
+  const eventsEndpoint = endpoint === undefined ? undefined : resolveTelemetryEventsEndpoint(endpoint as string);
   const fetchImpl = input.fetchImpl ?? fetch;
   let launchRecorded = false;
   let stopped = false;
