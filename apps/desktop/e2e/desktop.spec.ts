@@ -651,6 +651,8 @@ test('@package-smoke 全新资料首次展示引导，跳过后只在常规设�
     await waitForRuntimeReady(fixture.page, false);
     await expect(fixture.page.getByRole('region', { name: '开始使用 Agent' })).toBeVisible();
     await expect(fixture.page.getByRole('combobox', { name: '供应商' })).toBeVisible();
+    await expect(fixture.page.getByRole('button', { name: '登录模式' })).toHaveCount(0);
+    await expect(fixture.page.getByRole('button', { name: '登录 OpenCreator' })).toHaveCount(0);
     await expect(fixture.page.getByRole('button', { name: '使用 ChatGPT 登录' })).toHaveCount(0);
     await fixture.page.getByRole('button', { name: '稍后配置，进入本地模式' }).click();
     await fixture.page.getByRole('button', { name: '设置', exact: true }).click();
@@ -675,8 +677,11 @@ test('@package-smoke first run defaults to English and switches language across 
     await expect.poll(async () => (await fixture.page.evaluate(() => window.opencreatorDesktop?.readBootstrapState()))?.phase).toBe('ready');
     await expect(fixture.page.locator('html')).toHaveAttribute('lang', 'en-US');
     await expect(fixture.page.getByRole('region', { name: 'Get started with Agent' })).toBeVisible();
-    await expect(fixture.page.getByRole('button', { name: 'Sign-in mode' })).toBeVisible();
-    await expect(fixture.page.getByRole('button', { name: 'Local mode' })).toBeVisible();
+    // BINDER Media Studio: onboarding goes straight to local/BYOK setup,
+    // with no official sign-in mode offered.
+    await expect(fixture.page.getByRole('button', { name: 'Sign-in mode' })).toHaveCount(0);
+    await expect(fixture.page.getByRole('button', { name: 'Sign in to OpenCreator' })).toHaveCount(0);
+    await expect(fixture.page.getByRole('combobox', { name: 'Provider' })).toBeVisible();
     const englishSelector = fixture.page.getByRole('combobox', { name: 'Display language' });
     await expect(englishSelector).toHaveValue('English');
     await expect(englishSelector).toHaveAttribute('data-value', 'en-US');
@@ -686,8 +691,8 @@ test('@package-smoke first run defaults to English and switches language across 
     await englishSelector.click();
     await fixture.page.locator('[role="option"][data-value="zh-CN"]').click();
     await expect(fixture.page.locator('html')).toHaveAttribute('lang', 'zh-CN');
-    await expect(fixture.page.getByRole('button', { name: '登录模式' })).toBeVisible();
-    await expect(fixture.page.getByRole('button', { name: '本地模式', exact: true })).toBeVisible();
+    await expect(fixture.page.getByRole('button', { name: '登录模式' })).toHaveCount(0);
+    await expect(fixture.page.getByRole('combobox', { name: '供应商' })).toBeVisible();
     const chineseSelector = fixture.page.getByRole('combobox', { name: '显示语言' });
     await expect(chineseSelector).toHaveValue('简体中文 · Chinese (Simplified)');
     await fixture.page.screenshot({ path: testInfo.outputPath('first-run-chinese.png') });
@@ -712,11 +717,9 @@ test('@package-smoke first run defaults to English and switches language across 
     await fixture.page.locator('[role="option"][data-value="en-US"]').click();
     await expect(fixture.page.locator('html')).toHaveAttribute('lang', 'en-US');
     await expect.poll(async () => (await runtimeRequest<{ settings: { language: string } }>(fixture.page, 'GET', '/settings/ui')).body.settings.language).toBe('en-US');
-    await fixture.page.getByRole('button', { name: 'Sign-in mode' }).click();
-    await expect(fixture.page.getByRole('button', { name: 'Sign in to OpenCreator' })).toBeVisible();
-    await fixture.page.getByRole('button', { name: 'Back' }).click();
-    await fixture.page.getByRole('button', { name: 'Local mode' }).click();
+    await expect(fixture.page.getByRole('button', { name: 'Sign-in mode' })).toHaveCount(0);
     await expect(fixture.page.getByRole('combobox', { name: 'Provider' })).toBeVisible();
+    await expect(fixture.page.getByLabel('API Key')).toBeVisible();
     await fixture.page.getByRole('button', { name: 'Continue locally and set up later' }).click();
     await fixture.page.getByRole('button', { name: 'Settings', exact: true }).click();
     await expect(fixture.page.getByRole('combobox', { name: 'Display language' })).toHaveValue('English');
@@ -2311,8 +2314,6 @@ async function waitForRuntimeReady(page: Page, confirmSetup = true): Promise<voi
   const setup = page.getByRole('region', { name: /^(开始使用 Agent|Get started with Agent)$/ });
   await setup.waitFor({ state: 'visible', timeout: 5_000 }).catch(() => undefined);
   if (!await setup.isVisible()) return;
-  const localMode = page.getByRole('button', { name: /^(本地模式|Local mode)$/ });
-  if (await localMode.isVisible()) await localMode.click();
   if (!confirmSetup) return;
   const useLocalCodex = page.getByRole('button', { name: /^(使用本机 Codex，继续|Use local Codex and continue)$/ });
   if (await useLocalCodex.isVisible()) await useLocalCodex.click();

@@ -47,7 +47,7 @@ function mount(service: AgentSetupService, initialSnapshot?: AgentSetupSnapshot)
 describe('StartupAgentSetup', () => {
   afterEach(() => { cleanup(); window.localStorage.clear(); });
 
-  it('starts in English and updates the selector and both modes when the language changes', async () => {
+  it('BINDER Media Studio: starts in English on the local setup with no sign-in mode and updates the selector when the language changes', async () => {
     window.localStorage.clear();
     render(<LanguageProvider>
       <StartupAgentSetup service={createService()} onReady={vi.fn()} onSkip={vi.fn()} />
@@ -55,30 +55,29 @@ describe('StartupAgentSetup', () => {
     const user = userEvent.setup();
     expect(document.documentElement).toHaveAttribute('lang', 'en-US');
     expect(screen.getByRole('region', { name: 'Get started with Agent' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Sign-in mode' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Local mode' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Sign-in mode' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Sign in to OpenCreator' })).not.toBeInTheDocument();
+    expect(await screen.findByRole('combobox', { name: 'Provider' })).toBeInTheDocument();
     const englishSelector = screen.getByRole('combobox', { name: 'Display language' });
     expect(englishSelector).toHaveAttribute('data-value', 'en-US');
     expect(englishSelector).toHaveValue('English');
-    const localModeButton = screen.getByRole('button', { name: 'Local mode' });
-    expect(englishSelector.compareDocumentPosition(localModeButton) & Node.DOCUMENT_POSITION_PRECEDING).not.toBe(0);
+    const providerSelect = screen.getByRole('combobox', { name: 'Provider' });
+    expect(englishSelector.compareDocumentPosition(providerSelect) & Node.DOCUMENT_POSITION_PRECEDING).not.toBe(0);
 
     await user.click(englishSelector);
     await user.click(screen.getByRole('option', { name: /Chinese \(Simplified\)/ }));
     expect(document.documentElement).toHaveAttribute('lang', 'zh-CN');
-    expect(screen.getByRole('button', { name: '登录模式' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: '本地模式' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: '登录模式' })).not.toBeInTheDocument();
+    expect(screen.getByRole('combobox', { name: '供应商' })).toBeInTheDocument();
     const chineseSelector = screen.getByRole('combobox', { name: '显示语言' });
     expect(chineseSelector).toHaveAttribute('data-value', 'zh-CN');
     expect(chineseSelector).toHaveValue('简体中文 · Chinese (Simplified)');
 
     await user.click(chineseSelector);
     await user.click(screen.getByRole('option', { name: 'English' }));
-    await user.click(screen.getByRole('button', { name: 'Sign-in mode' }));
-    expect(screen.getByRole('button', { name: 'Sign in to OpenCreator' })).toBeDisabled();
-    await user.click(screen.getByRole('button', { name: 'Back' }));
-    await user.click(screen.getByRole('button', { name: 'Local mode' }));
+    expect(screen.queryByRole('button', { name: 'Sign-in mode' })).not.toBeInTheDocument();
     expect(await screen.findByRole('combobox', { name: 'Provider' })).toBeInTheDocument();
+    expect(screen.getByLabelText('API Key')).toBeInTheDocument();
     expect(window.localStorage.getItem('opencreator.preferences.language')).toBe('en-US');
   });
 
@@ -107,7 +106,6 @@ describe('StartupAgentSetup', () => {
     const provider: CodexProviderConfig = { baseUrl: '', model: 'gpt-test', apiKeyConfigured: false, authentication: 'chatgpt' };
     const snapshot = { readiness: readiness('signed_in'), provider };
     const { onReady } = mount(service, snapshot);
-    await userEvent.setup().click(screen.getByRole('button', { name: '本地模式' }));
     expect(screen.getByText('已找到本机 Codex')).toBeInTheDocument();
     expect(screen.getByText(/ChatGPT 登录 · gpt-test/)).toBeInTheDocument();
     expect(screen.queryByLabelText('API Key')).not.toBeInTheDocument();
@@ -125,7 +123,6 @@ describe('StartupAgentSetup', () => {
     } };
     const { onReady } = mount(service, snapshot);
     const user = userEvent.setup();
-    await user.click(screen.getByRole('button', { name: '本地模式' }));
     await user.click(screen.getByRole('button', { name: '自定义模型服务' }));
     expect(screen.getByRole('combobox', { name: '供应商' })).toBeInTheDocument();
     await selectOption(screen.getByRole('combobox', { name: '供应商' }), 'deepseek');
@@ -144,7 +141,6 @@ describe('StartupAgentSetup', () => {
     const provider: CodexProviderConfig = { baseUrl: 'https://gateway.example.test/v1', model: 'model-1', apiKeyConfigured: true, authentication: 'api_key' };
     const snapshot = { readiness: readiness('signed_out', 'degraded'), provider };
     const { onReady } = mount(service, snapshot);
-    await userEvent.setup().click(screen.getByRole('button', { name: '本地模式' }));
     expect(screen.getByText(/API Key 已配置 · model-1/)).toBeInTheDocument();
     expect(screen.queryByLabelText('API Key')).not.toBeInTheDocument();
     await userEvent.setup().click(screen.getByRole('button', { name: '使用本机 Codex，继续' }));
@@ -154,12 +150,11 @@ describe('StartupAgentSetup', () => {
     expect(service.updateCodexProvider).not.toHaveBeenCalled();
   });
 
-  it('shows provider configuration only after choosing local mode', async () => {
+  it('shows provider configuration directly without a mode choice', async () => {
     const service = createService();
     const { onReady } = mount(service);
     const user = userEvent.setup();
-    expect(screen.queryByLabelText('API Key')).not.toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: '本地模式' }));
+    expect(screen.queryByRole('button', { name: '登录模式' })).not.toBeInTheDocument();
     const providerSelect = await screen.findByRole('combobox', { name: '供应商' });
     expect(providerSelect).toHaveValue('openai');
     expect(screen.getByLabelText('Base URL')).toHaveValue('https://api.openai.com/v1');
@@ -182,7 +177,6 @@ describe('StartupAgentSetup', () => {
     const snapshot = { readiness: readiness('signed_out', 'degraded'), provider };
     const { onReady } = mount(service, snapshot);
     const user = userEvent.setup();
-    await user.click(screen.getByRole('button', { name: '本地模式' }));
     await user.click(screen.getByRole('button', { name: '自定义模型服务' }));
     await user.clear(screen.getByLabelText('模型名称'));
     await user.type(screen.getByLabelText('模型名称'), 'new-model');
@@ -199,7 +193,6 @@ describe('StartupAgentSetup', () => {
     vi.mocked(service.getCodexReadiness).mockResolvedValue(readiness('signed_out', 'blocked'));
     const { onReady } = mount(service);
     const user = userEvent.setup();
-    await user.click(screen.getByRole('button', { name: '本地模式' }));
     await selectOption(await screen.findByRole('combobox', { name: '供应商' }), 'openai');
     await user.type(screen.getByLabelText('API Key'), 'secret');
     await user.click(screen.getByRole('button', { name: '保存并开始使用' }));
@@ -212,7 +205,6 @@ describe('StartupAgentSetup', () => {
     const service = createService();
     const { onReady } = mount(service);
     const user = userEvent.setup();
-    await user.click(screen.getByRole('button', { name: '本地模式' }));
     await screen.findByRole('combobox', { name: '供应商' });
     await user.clear(screen.getByLabelText('Base URL'));
     await user.type(screen.getByLabelText('API Key'), 'secret');
@@ -227,7 +219,6 @@ describe('StartupAgentSetup', () => {
       baseUrl: 'https://gateway.example.test/v1', model: 'model-1', apiKeyConfigured: true, authentication: 'api_key'
     });
     const { onReady } = mount(service);
-    await userEvent.setup().click(screen.getByRole('button', { name: '本地模式' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('暂时无法读取');
     await userEvent.setup().click(screen.getByRole('button', { name: '重新检测' }));
     expect(await screen.findByText('已找到本机 Codex')).toBeInTheDocument();
@@ -243,33 +234,31 @@ describe('StartupAgentSetup', () => {
     expect(service.updateCodexProvider).not.toHaveBeenCalled();
   });
 
-  it('offers both modes and never exposes provider fields in sign-in mode', async () => {
-    mount(createService());
-    expect(screen.getByRole('heading', { name: 'OpenCreator' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: '本地模式' })).toBeInTheDocument();
-    await userEvent.setup().click(screen.getByRole('button', { name: '登录模式' }));
-    expect(screen.getByRole('button', { name: '登录 OpenCreator' })).toBeDisabled();
-    expect(screen.queryByLabelText('Base URL')).not.toBeInTheDocument();
-    expect(screen.queryByLabelText('API Key')).not.toBeInTheDocument();
-  });
-
-  it('cancels browser authorization before returning to the local mode selector', async () => {
-    let state: GatewayAccountState = { source: 'manual', authState: 'signed_out', activationState: 'inactive', account: null, bindingVersion: null, models: [], activationError: null };
+  it('BINDER Media Studio: never offers official sign-in and saves BYOK without touching the gateway account', async () => {
+    const service = createService();
+    const state: GatewayAccountState = { source: 'manual', authState: 'signed_out', activationState: 'inactive', account: null, bindingVersion: null, models: [], activationError: null };
     const gateway: GatewayAccountSettingsService = {
       getState: vi.fn(async () => state),
-      start: vi.fn(async () => { state = { ...state, authState: 'authorizing' }; return { attemptId: 'a', authorizationUrl: 'https://gateway.example/device', expiresAt: '2026-11-01T00:00:00Z' }; }),
-      cancel: vi.fn(async () => { state = { ...state, authState: 'signed_out' }; return state; }),
-      activate: vi.fn(), logout: vi.fn(), setSource: vi.fn(), selectModel: vi.fn(), getBalance: vi.fn(), getSummary: vi.fn(), getPlans: vi.fn(), getOrders: vi.fn(), getOrder: vi.fn(), getCreditGrants: vi.fn(), checkout: vi.fn(), portal: vi.fn()
+      start: vi.fn(), cancel: vi.fn(), activate: vi.fn(), logout: vi.fn(),
+      setSource: vi.fn(async () => state), selectModel: vi.fn(), getBalance: vi.fn(),
+      getSummary: vi.fn(), getPlans: vi.fn(), getOrders: vi.fn(), getOrder: vi.fn(),
+      getCreditGrants: vi.fn(), checkout: vi.fn(), portal: vi.fn()
     };
-    render(<LanguageProvider initialPreference="zh-CN"><StartupAgentSetup service={createService()} gatewayService={gateway} onReady={vi.fn()} onSkip={vi.fn()}/></LanguageProvider>);
+    const onReady = vi.fn();
+    render(<LanguageProvider initialPreference="zh-CN"><StartupAgentSetup service={service} gatewayService={gateway} gatewayState={state} onReady={onReady} onSkip={vi.fn()}/></LanguageProvider>);
     const user = userEvent.setup();
-    await user.click(screen.getByRole('button', { name: '登录模式' }));
-    await waitFor(() => expect(screen.getByRole('button', { name: '登录 OpenCreator' })).toBeEnabled());
-    await user.click(screen.getByRole('button', { name: '登录 OpenCreator' }));
-    expect(await screen.findByText('请在浏览器中完成登录')).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: '返回' }));
-    expect(gateway.cancel).toHaveBeenCalledOnce();
-    await user.click(screen.getByRole('button', { name: '本地模式' }));
+    expect(screen.getByRole('heading', { name: 'OpenCreator' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: '登录模式' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: '登录 OpenCreator' })).not.toBeInTheDocument();
     expect(await screen.findByLabelText('API Key')).toBeInTheDocument();
+    await user.type(screen.getByLabelText('API Key'), 'byok-key');
+    await user.click(screen.getByRole('button', { name: '保存并开始使用' }));
+    await waitFor(() => expect(onReady).toHaveBeenCalledOnce());
+    expect(service.updateCodexProvider).toHaveBeenCalledWith({
+      baseUrl: 'https://api.openai.com/v1', model: 'gpt-5.6-sol', apiKey: 'byok-key'
+    });
+    expect(gateway.start).not.toHaveBeenCalled();
+    expect(gateway.activate).not.toHaveBeenCalled();
+    expect(gateway.setSource).not.toHaveBeenCalled();
   });
 });

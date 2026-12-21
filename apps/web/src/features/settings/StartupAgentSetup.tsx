@@ -3,7 +3,6 @@ import AppSelect from '../../components/forms/Select.js';
 import LanguageSelect from '../../components/forms/LanguageSelect.js';
 import { creatorProviderCatalogById } from '@opencreator/protocol';
 import { useEffect, useRef, useState } from 'react';
-import { ArrowLeft, LogIn, Monitor } from 'lucide-react';
 import OpenCreatorMark from '../../components/brand/OpenCreatorMark.js';
 import { useAppLanguage } from '../../i18n/LanguageProvider.js';
 import { appLanguageOptions, resolveSystemLanguage } from '../../i18n/language.js';
@@ -13,7 +12,6 @@ import { inferLlmProviderId, llmProviderOptions } from './llm-provider-selection
 import { availableAgentMode, type AgentSetupSnapshot } from './agent-setup-state.js';
 import './startup-agent-shell.css';
 import './startup-agent-setup.css';
-import { GatewayAccountSettingsView } from './GatewayAccountSettingsView.js';
 import type { GatewayAccountSettingsService } from '../../services/gateway-account-service.js';
 import type { GatewayAccountState } from '@opencreator/protocol';
 
@@ -24,6 +22,10 @@ export type AgentSetupService = Pick<ConnectionService,
   | 'getCodexProvider'
   | 'updateCodexProvider'>;
 
+// BINDER Media Studio: the official account sign-in surface is not shown in
+// onboarding. Setup goes straight to the local/BYOK provider form below; the
+// gateway props stay as dormant plumbing so a stale gateway source can still
+// be switched back to manual before saving or skipping.
 export function StartupAgentSetup(props: {
   service: AgentSetupService;
   initialSnapshot?: AgentSetupSnapshot;
@@ -40,7 +42,6 @@ export function StartupAgentSetup(props: {
   const activeRef = useRef(true);
   const gateway = useRef(props.gatewayState);
   const [snapshot, setSnapshot] = useState(props.initialSnapshot);
-  const [entry, setEntry] = useState<'choose' | 'local' | 'login'>('choose');
   const [mode, setMode] = useState<AgentSetupMode>(
     props.initialSnapshot !== undefined && availableAgentMode(props.initialSnapshot) !== null ? 'codex' : 'custom'
   );
@@ -147,36 +148,11 @@ export function StartupAgentSetup(props: {
     finally { if (activeRef.current) setBusy(false); }
   }
 
-  async function back() {
-    setBusy(true);
-    setModeError(undefined);
-    try {
-      if (gateway.current?.authState === 'authorizing' && props.gatewayService) updateGateway(await props.gatewayService.cancel());
-      setEntry('choose');
-    } catch { setModeError(l('无法取消登录，请重试', 'Could not cancel sign-in. Try again.')); }
-    finally { if (activeRef.current) setBusy(false); }
-  }
-
-  async function login() {
-    setEntry('login'); setModeError(undefined);
-    if (!props.gatewayService || gateway.current?.authState !== 'signed_in') return;
-    setBusy(true);
-    try { updateGateway(await props.gatewayService.activate()); }
-    catch { if (activeRef.current) setModeError(l('模型服务暂不可用，请重试', 'Model service is unavailable. Try again.')); }
-    finally { if (activeRef.current) setBusy(false); }
-  }
-
   return (
     <main className="startup-agent-setup">
       <section className="startup-agent-setup__card" aria-label={l('开始使用 Agent', 'Get started with Agent')}>
         <OpenCreatorMark size={48} aria-hidden="true" />
         <h1>OpenCreator</h1>
-        {entry === 'choose' ? <div className="startup-agent-setup__entry">
-          <button type="button" className="startup-agent-setup__primary" disabled={busy} onClick={() => void login()}><LogIn size={18}/>{l('登录模式', 'Sign-in mode')}</button>
-          <button type="button" disabled={busy} onClick={() => setEntry('local')}><Monitor size={18}/>{l('本地模式', 'Local mode')}</button>
-        </div> : <button type="button" className="startup-agent-setup__back" disabled={busy} onClick={() => void back()}><ArrowLeft size={16}/>{l('返回', 'Back')}</button>}
-        {entry === 'login' ? <GatewayAccountSettingsView variant="login" service={props.gatewayService ?? null} openExternal={props.openExternal} onStateChange={updateGateway} onBusyChange={setBusy}/> : null}
-        {entry === 'local' ? <>
         {loading ? <p role="status">{l('正在检查本机 Codex…', 'Checking local Codex…')}</p> : null}
         {!loading && existingMode !== null ? (
           <>
@@ -235,7 +211,6 @@ export function StartupAgentSetup(props: {
             {l('重新检测', 'Retry detection')}
           </button>
         ) : null}
-        </> : null}
         {modeError ? <p className="startup-agent-setup__error" role="alert">{modeError}</p> : null}
         <button className="startup-agent-setup__skip" type="button" disabled={busy} onClick={() => void skip()}>
           {l('稍后配置，进入本地模式', 'Continue locally and set up later')}

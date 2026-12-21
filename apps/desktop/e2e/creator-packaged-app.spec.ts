@@ -1796,8 +1796,9 @@ async function waitForWorkspace(page: Page): Promise<void> {
     const setup = page.getByRole('region', { name: /^(开始使用 Agent|Get started with Agent)$/ });
     await setup.waitFor({ state: 'visible', timeout: 5_000 }).catch(() => undefined);
     if (await setup.isVisible()) {
-      await page.getByRole('button', { name: /^(本地模式|Local mode)$/ }).click();
-      await page.getByRole('button', { name: /^(使用本机 Codex，继续|Continue locally and set up later)$/ }).click();
+      // BINDER Media Studio: onboarding shows local/BYOK setup directly,
+      // with no sign-in/local mode choice to click through.
+      await page.getByRole('button', { name: /^(使用本机 Codex，继续|Use local Codex and continue|稍后配置，进入本地模式|Continue locally and set up later)$/ }).click();
       await expect(setup).toBeHidden();
     }
   }

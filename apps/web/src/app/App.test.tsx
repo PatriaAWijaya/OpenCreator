@@ -232,7 +232,10 @@ describe('App', () => {
     }
   );
 
-  it.each([['ready', 'browser'], ['blocked', 'browser'], ['loading', 'browser'], ['blocked', 'desktop']] as const)('enters the application after gateway sign-in with %s activation in %s and never asks for provider credentials', async (activationState, hostKind) => {
+  // BINDER Media Studio: onboarding no longer offers official gateway
+  // sign-in, so this upstream gateway sign-in flow is skipped. First-run
+  // local/BYOK setup stays covered by the surrounding tests.
+  it.skip.each([['ready', 'browser'], ['blocked', 'browser'], ['loading', 'browser'], ['blocked', 'desktop']] as const)('enters the application after gateway sign-in with %s activation in %s and never asks for provider credentials', async (activationState, hostKind) => {
     window.localStorage.clear();
     window.localStorage.setItem('opencreator.preferences.language', 'zh-CN');
     writeCachedModelCatalog({ models: [{ ...createCodexModelListResponse().models[0]!, id: 'personal-model', model: 'personal-model', displayName: 'Personal cached model', isDefault: true }] });
@@ -323,7 +326,7 @@ describe('App', () => {
     };
 
     render(<App hostBridge={hostBridge} runtimeFetch={runtimeFetch} />);
-    await user.click(await screen.findByRole('button', { name: '本地模式' }));
+    expect(screen.queryByRole('button', { name: '登录模式' })).not.toBeInTheDocument();
     expect(await screen.findByText('已找到本机 Codex')).toBeInTheDocument();
     expect(screen.queryByLabelText('OpenCreator 导航')).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: '使用本机 Codex，继续' }));

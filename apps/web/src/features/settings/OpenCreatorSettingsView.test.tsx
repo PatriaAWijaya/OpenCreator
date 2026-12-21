@@ -42,7 +42,11 @@ describe('OpenCreatorSettingsView', () => {
     expect(container.querySelector('.settings-inline-warning')).not.toBeInTheDocument();
   });
 
-  it('shows connection diagnostics and reconnects official services without a model probe', async () => {
+  // BINDER Media Studio: the official account surface is not shown in
+  // settings, so the upstream official-mode tests below are skipped. The
+  // manual/BYOK surface that replaces them is covered by the BINDER test
+  // after the skipped block.
+  it.skip('shows connection diagnostics and reconnects official services without a model probe', async () => {
     const blocked: GatewayAccountState = { source: 'gateway', authState: 'signed_in', activationState: 'blocked', account: { id: 'a', email: 'a@test', verified: true }, bindingVersion: null,
       models: [{ id: 'vendor/text', modality: 'text', capabilities: ['responses'] }], activationError: { code: 'gateway_unavailable', message: 'Unavailable', stage: 'usage', request: { path: '/api/v1/client/usage', reason: 'http', httpStatus: 503 } } };
     const ready: GatewayAccountState = { ...blocked, activationState: 'ready', bindingVersion: 'a:1', activationError: null };
@@ -71,7 +75,7 @@ describe('OpenCreatorSettingsView', () => {
     expect(saveNetwork).toHaveBeenCalledWith({ proxy: 'http://127.0.0.1:8888' });
     expect(getConfig).not.toHaveBeenCalled();
   });
-  it('shows only official model controls and changes the model without exposing connection settings', async () => {
+  it.skip('shows only official model controls and changes the model without exposing connection settings', async () => {
     const state: GatewayAccountState = { source: 'gateway', authState: 'signed_in', activationState: 'ready', account: { id: 'a', email: 'a@test', verified: true }, bindingVersion: 'a:1', models: [{ id: 'vendor/first', modality: 'text', capabilities: ['responses'] }, { id: 'vendor/second', modality: 'text', capabilities: ['responses'] }], selectedModels: { text: 'vendor/first' }, activationError: null };
     const next = { ...state, selectedModels: { text: 'vendor/second' } };
     const client = { get: vi.fn(), post: vi.fn(), patch: vi.fn().mockResolvedValue(next) };
@@ -87,7 +91,7 @@ describe('OpenCreatorSettingsView', () => {
     await waitFor(() => expect(changed).toHaveBeenCalledWith(next));
     expect(client.patch).toHaveBeenCalledWith('/gateway/model', { modality: 'text', model: 'vendor/second' });
   });
-  it.each(['ready', 'inactive'] as const)('disables official models on session expiry with %s activation and recovers after sign-in', async activationState => {
+  it.skip.each(['ready', 'inactive'] as const)('disables official models on session expiry with %s activation and recovers after sign-in', async activationState => {
     const state: GatewayAccountState = { source: 'gateway', authState: 'signed_in', activationState: 'ready', account: { id: 'a', email: 'a@test', verified: true }, bindingVersion: 'a:1',
       models: [{ id: 'vendor/first', modality: 'text', capabilities: ['responses'] }, { id: 'vendor/second', modality: 'text', capabilities: ['responses'] }], selectedModels: { text: 'vendor/second' }, activationError: null };
     const expired = { ...state, authState: 'expired' as const, activationState };
@@ -114,7 +118,7 @@ describe('OpenCreatorSettingsView', () => {
     expect(screen.getByRole('combobox', { name: '文本模型' })).toBeEnabled();
     expect(screen.getByRole('combobox', { name: '文本模型' })).toHaveValue('second');
   });
-  it('refreshes account state when a model change discovers an expired session', async () => {
+  it.skip('refreshes account state when a model change discovers an expired session', async () => {
     const state: GatewayAccountState = { source: 'gateway', authState: 'signed_in', activationState: 'ready', account: { id: 'a', email: 'a@test', verified: true }, bindingVersion: 'a:1',
       models: [{ id: 'vendor/first', modality: 'text', capabilities: ['responses'] }, { id: 'vendor/second', modality: 'text', capabilities: ['responses'] }], selectedModels: { text: 'vendor/first' }, activationError: null };
     const expired = { ...state, authState: 'expired' as const, activationState: 'inactive' as const };
@@ -131,7 +135,7 @@ describe('OpenCreatorSettingsView', () => {
     expect(client.get).toHaveBeenCalledWith('/gateway/account');
     expect(screen.getByRole('combobox', { name: '文本模型' })).toBeDisabled();
   });
-  it.each([
+  it.skip.each([
     ['invalid_model', '该模型已不可用，请刷新模型列表后重试'],
     ['services_not_ready', '模型服务暂不可用，请重新连接后重试'],
     ['gateway_unavailable', '模型切换失败，请重试']
@@ -148,7 +152,7 @@ describe('OpenCreatorSettingsView', () => {
     await waitFor(() => expect(screen.getByRole('combobox', { name: '文本模型' })).toBeEnabled());
     expect(screen.getByRole('combobox', { name: '文本模型' })).toHaveValue('first');
   });
-  it('shows custom settings for guests and directs sign-in to the personal center', async () => {
+  it.skip('shows custom settings for guests and directs sign-in to the personal center', async () => {
     const gateway: GatewayAccountState = { source: 'manual', authState: 'signed_out', activationState: 'inactive', account: null, bindingVersion: null, models: [], activationError: null };
     const service: GatewayAccountSettingsService = { getState: vi.fn(async () => gateway), setSource: vi.fn(), selectModel: vi.fn(), start: vi.fn(), cancel: vi.fn(), logout: vi.fn(), activate: vi.fn(), getBalance: vi.fn(), getSummary: vi.fn(), getPlans: vi.fn(), getOrders: vi.fn(), getOrder: vi.fn(), getCreditGrants: vi.fn(), checkout: vi.fn(), portal: vi.fn() };
     const onOpenPersonalCenter = vi.fn();
@@ -159,7 +163,7 @@ describe('OpenCreatorSettingsView', () => {
     expect(service.setSource).not.toHaveBeenCalled();
     expect(screen.queryByRole('button', { name: '官方服务' })).not.toBeInTheDocument();
   });
-  it('keeps signed-in accounts in official settings and restores custom settings after sign-out', async () => {
+  it.skip('keeps signed-in accounts in official settings and restores custom settings after sign-out', async () => {
     const gateway: GatewayAccountState = { source: 'gateway', authState: 'signed_in', activationState: 'ready', account: { id: 'a', email: 'a@example.test', verified: true }, bindingVersion: null, models: [], activationError: null };
     const local = { ...gateway, source: 'manual' as const, authState: 'signed_out' as const, activationState: 'inactive' as const, account: null };
     const service: GatewayAccountSettingsService = { getState: vi.fn(async () => gateway), setSource: vi.fn(async () => local), selectModel: vi.fn(), start: vi.fn(), cancel: vi.fn(), logout: vi.fn(), activate: vi.fn(), getBalance: vi.fn(), getSummary: vi.fn(), getPlans: vi.fn(), getOrders: vi.fn(), getOrder: vi.fn(), getCreditGrants: vi.fn(), checkout: vi.fn(), portal: vi.fn() };
@@ -171,6 +175,24 @@ describe('OpenCreatorSettingsView', () => {
     expect(service.setSource).not.toHaveBeenCalled();
     view.rerender(<OpenCreatorSettingsView runtimeStatus={runtimeStatus} gatewayAccountService={service} gatewayAccountState={local} initialTab="ai-services" onBack={vi.fn()}/>);
     expect(await screen.findByRole('tab', { name: '模型服务' })).toBeInTheDocument();
+  });
+  it.each([
+    { source: 'manual', authState: 'signed_out', activationState: 'inactive', account: null },
+    { source: 'gateway', authState: 'signed_in', activationState: 'ready', account: { id: 'a', email: 'a@example.test', verified: true } },
+    { source: 'gateway', authState: 'expired', activationState: 'inactive', account: { id: 'a', email: 'a@example.test', verified: true } }
+  ] as const)('BINDER Media Studio: shows manual BYOK settings with no official sign-in surface for $source/$authState', async partial => {
+    const gateway: GatewayAccountState = { ...partial, bindingVersion: null, models: [], activationError: null };
+    const service: GatewayAccountSettingsService = { getState: vi.fn(async () => gateway), setSource: vi.fn(), selectModel: vi.fn(), start: vi.fn(), cancel: vi.fn(), logout: vi.fn(), activate: vi.fn(), getBalance: vi.fn(), getSummary: vi.fn(), getPlans: vi.fn(), getOrders: vi.fn(), getOrder: vi.fn(), getCreditGrants: vi.fn(), checkout: vi.fn(), portal: vi.fn() };
+    const onOpenPersonalCenter = vi.fn();
+    render(<OpenCreatorSettingsView runtimeStatus={runtimeStatus} gatewayAccountService={service} gatewayAccountState={gateway} initialTab="ai-services" onOpenPersonalCenter={onOpenPersonalCenter} onBack={vi.fn()}/>);
+    expect(await screen.findByRole('tab', { name: '模型服务' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: '登录 OpenCreator' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: '重新登录' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: '账户' })).not.toBeInTheDocument();
+    expect(screen.queryByText('官方服务')).not.toBeInTheDocument();
+    expect(screen.queryByText('使用模式')).not.toBeInTheDocument();
+    expect(onOpenPersonalCenter).not.toHaveBeenCalled();
+    expect(service.start).not.toHaveBeenCalled();
   });
   it('keeps account and subscription management out of settings', () => {
     render(<OpenCreatorSettingsView runtimeStatus={{ connected: false }} onBack={vi.fn()}/>);

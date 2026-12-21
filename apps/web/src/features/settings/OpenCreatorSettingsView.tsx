@@ -1,6 +1,6 @@
 import AppSelect from '../../components/forms/Select.js';
 import { lazy, Suspense, useEffect, useRef, useState, type CSSProperties } from 'react';
-import { Check, CircleCheck, CircleAlert, FolderOpen, LogIn, Moon, Save, Sun, UserRound } from 'lucide-react';
+import { Check, FolderOpen, Moon, Save, Sun } from 'lucide-react';
 import type {
   CodexProfileListResponse,
   CodexStatusResponse,
@@ -38,12 +38,9 @@ import './settings-management.css';
 import type { OpenCreatorSettingsService } from '../../services/opencreator-settings-service.js';
 import { IssueList } from '../issues/IssuePresenter.js';
 import { usePageIssueState } from '../issues/page-issue-state.js';
-import './gateway-account-settings.css';
 import type { SettingsRouteTab } from '../../app/routes.js';
 import type { GatewayAccountSettingsService } from '../../services/gateway-account-service.js';
 import type { GatewayAccountState } from '@opencreator/protocol';
-import { OfficialServicesSettingsView } from './OfficialServicesSettingsView.js';
-import { OfficialServiceRecovery } from './OfficialServiceRecovery.js';
 import { NetworkSettings } from './NetworkSettings.js';
 import type { PlatformConnectionsService } from '../../services/platform-connections-service.js';
 
@@ -128,17 +125,8 @@ type SettingsTab =
 export function OpenCreatorSettingsView(props: OpenCreatorSettingsViewProps) {
   const [activeTab, setActiveTab] = useState<SettingsTab>(() => props.initialTab ?? 'general');
   const [agentSettingsExpanded, setAgentSettingsExpanded] = useState(false);
-  const [gatewayState, setGatewayState] = useState<GatewayAccountState>();
   const { t } = useAppLanguage();
   const l = useLocalizedCopy();
-  const officialMode = gatewayState !== undefined && (gatewayState.source === 'gateway' || gatewayState.authState !== 'signed_out');
-  const officialConnected = gatewayState?.authState === 'signed_in' && gatewayState.source === 'gateway' && gatewayState.activationState === 'ready';
-  const officialStatus = gatewayState?.authState === 'expired' ? l('登录已过期', 'Session expired')
-    : gatewayState?.authState === 'authorizing' ? l('正在登录', 'Signing in')
-    : gatewayState?.authState === 'signing_out' ? l('正在退出登录…', 'Signing out…')
-    : gatewayState?.authState !== 'signed_in' ? l('未登录', 'Signed out')
-    : gatewayState.activationState === 'loading' ? l('正在连接', 'Connecting')
-    : officialConnected ? l('已连接', 'Connected') : l('暂不可用', 'Unavailable');
   const tabs: Array<{ id: SettingsTab; label: string }> = [
     { id: 'general', label: t('settings.tab.general') },
     { id: 'ai-services', label: t('settings.tab.aiServices') },
@@ -156,21 +144,6 @@ export function OpenCreatorSettingsView(props: OpenCreatorSettingsViewProps) {
     if (props.initialTab !== undefined) setActiveTab(props.initialTab);
   }, [props.initialTab]);
 
-  useEffect(() => {
-    if (props.gatewayAccountState) { setGatewayState(props.gatewayAccountState); return; }
-    let canceled = false;
-    void props.gatewayAccountService?.getState().then(next => { if (!canceled) setGatewayState(next); }).catch(() => undefined);
-    return () => { canceled = true; };
-  }, [props.gatewayAccountService, props.gatewayAccountState]);
-
-  const modeControls = props.gatewayAccountService && gatewayState ? (
-    <div className={`gateway-account ai-services-mode${officialMode ? ' ai-services-mode--official' : ''}`}>
-      <span className="ai-services-mode__label">{l('使用模式', 'Usage mode')}</span>
-      <strong>{officialMode ? l('官方服务', 'Official service') : l('自定义配置', 'Custom configuration')}</strong>
-      {!officialMode && props.onOpenPersonalCenter ? <button type="button" onClick={props.onOpenPersonalCenter}><UserRound size={15} aria-hidden="true"/>{l('登录 OpenCreator', 'Sign in to OpenCreator')}</button> : null}
-    </div>
-  ) : null;
-
   return (
     <div className="settings-page">
       <aside className="settings-sidebar" aria-label={t('settings.navigation')}>
@@ -187,7 +160,7 @@ export function OpenCreatorSettingsView(props: OpenCreatorSettingsViewProps) {
             >
               <span className="settings-nav-label">
                 {tab.label}
-                {tab.id === 'ai-services' && !officialMode ? (
+                {tab.id === 'ai-services' ? (
                   <small className="settings-nav-required">{t('settings.required')}</small>
                 ) : null}
                 {tab.id === 'local-components'
@@ -225,48 +198,32 @@ export function OpenCreatorSettingsView(props: OpenCreatorSettingsViewProps) {
           />
         ) : null}
         {activeTab === 'ai-services' ? (
-          <>
-            {officialMode && gatewayState ? <section className="settings-section gateway-account official-services-settings" aria-labelledby="official-services-title">
-              <header className="official-services-heading">
-                <div>
-                  <h1 id="official-services-title">{l('AI 服务', 'AI services')}</h1>
-                  <p className={`official-services-status${officialConnected ? ' is-ready' : ''}`} role="status">
-                    {officialConnected ? <CircleCheck size={14} aria-hidden="true" /> : <CircleAlert size={14} aria-hidden="true" />}
-                    {officialStatus}
-                  </p>
+          <Suspense fallback={
+            <p role="status">{l('正在加载 AI 服务设置…', 'Loading AI service settings…')}</p>
+          }>
+            {/* BINDER Media Studio: the official account surface (sign-in,
+                account, official model controls) is not shown in settings.
+                AI services always use the manual/BYOK configuration below;
+                the gateway props stay as dormant plumbing for the caller. */}
+            <CreatorServicesSettingsView
+              connected={props.runtimeStatus.connected}
+              service={props.creatorServicesService ?? null}
+              modelService={props.codexRuntimeService ?? null}
+              initialSection={props.initialSection}
+              onReturnToTranslation={props.returnToTranslation && readTranslationContinuation()?.returnPath === props.translationReturnPath ? props.onBack : undefined}
+            />
+            {(props.agentSetupNeeded || agentSettingsExpanded) && props.codexRuntimeService ? (
+              <>
+                <div className="settings-inline-warning">
+                  {props.agentSetupNeeded ? <span role="status">{l('Agent 尚未配置，无法发送任务。', 'Agent is not configured; tasks cannot be sent.')}{' '}</span> : null}
+                  <button className="settings-secondary-button" type="button" aria-expanded={agentSettingsExpanded} onClick={() => setAgentSettingsExpanded(expanded => !expanded)}>
+                    {agentSettingsExpanded ? l('关闭', 'Close') : l('配置 Agent', 'Set up Agent')}
+                  </button>
                 </div>
-                {props.onOpenPersonalCenter ? <button type="button" onClick={props.onOpenPersonalCenter}>
-                  {gatewayState.authState === 'expired' ? <><LogIn size={15} aria-hidden="true"/>{l('重新登录', 'Sign in again')}</> : <><UserRound size={15} aria-hidden="true"/>{l('账户', 'Account')}</>}
-                </button> : null}
-              </header>
-              {modeControls}
-              {props.gatewayAccountService ? <OfficialServiceRecovery state={gatewayState} service={props.gatewayAccountService} onChange={next => { setGatewayState(next); props.onGatewayStateChange?.(next); }} /> : null}
-              {props.gatewayAccountService ? <OfficialServicesSettingsView state={gatewayState} service={props.gatewayAccountService} onChange={next => { setGatewayState(next); props.onGatewayStateChange?.(next); }} /> : null}
-            </section> : null}
-            <Suspense fallback={
-              <p role="status">{l('正在加载 AI 服务设置…', 'Loading AI service settings…')}</p>
-            }>
-              {props.gatewayAccountService && gatewayState === undefined ? <p role="status">{l('正在检查使用模式…', 'Checking usage mode…')}</p> : !officialMode ? <CreatorServicesSettingsView
-                connected={props.runtimeStatus.connected}
-                service={props.creatorServicesService ?? null}
-                modelService={props.codexRuntimeService ?? null}
-                initialSection={props.initialSection}
-                onReturnToTranslation={props.returnToTranslation && readTranslationContinuation()?.returnPath === props.translationReturnPath ? props.onBack : undefined}
-                modeControls={modeControls}
-              /> : null}
-              {!officialMode && (props.agentSetupNeeded || agentSettingsExpanded) && props.codexRuntimeService && (!props.gatewayAccountService || gatewayState !== undefined) ? (
-                <>
-                  <div className="settings-inline-warning">
-                    {props.agentSetupNeeded ? <span role="status">{l('Agent 尚未配置，无法发送任务。', 'Agent is not configured; tasks cannot be sent.')}{' '}</span> : null}
-                    <button className="settings-secondary-button" type="button" aria-expanded={agentSettingsExpanded} onClick={() => setAgentSettingsExpanded(expanded => !expanded)}>
-                      {agentSettingsExpanded ? l('关闭', 'Close') : l('配置 Agent', 'Set up Agent')}
-                    </button>
-                  </div>
-                  {agentSettingsExpanded ? <CodexRuntimeSettingsView connected={props.runtimeStatus.connected} service={props.codexRuntimeService} onSaved={props.onAgentProviderSaved} /> : null}
-                </>
-              ) : null}
-            </Suspense>
-          </>
+                {agentSettingsExpanded ? <CodexRuntimeSettingsView connected={props.runtimeStatus.connected} service={props.codexRuntimeService} onSaved={props.onAgentProviderSaved} /> : null}
+              </>
+            ) : null}
+          </Suspense>
         ) : null}
         {activeTab === 'local-components' && props.runtimeDependencies !== undefined ? (
           <RuntimeComponentsSettingsView
