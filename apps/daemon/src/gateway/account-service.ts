@@ -250,11 +250,11 @@ export function createGatewayAccountService(input: {
       state.supplier = stored.supplier;
       state.transport = stored.transport;
       state.account = stored.account ?? null; state.authState = 'signed_in'; state.models = stored.models ?? [];
-      if (stored.modelAccessError) { restoreModelAccessError(stored.modelAccessError); return; }
+      if (stored.modelAccessError) { restoreModelAccessError(stored.modelAccessError!); return; }
       if (input.deferStartupActivation) {
         const cached = bootstrapSchema.safeParse(stored);
         // Catalog preparation may access the network; only restore the local snapshot before listen.
-        if (cached.success) state.models = withModelCatalog(cached.data, officialModelPolicy(cached.data.models)).models;
+        if (cached.success) state.models = withModelCatalog(cached.data!, officialModelPolicy(cached.data!.models)).models;
         state.activationState = 'loading';
         return;
       }
