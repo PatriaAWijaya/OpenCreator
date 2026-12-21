@@ -131,7 +131,9 @@ it('proxies validated website handoffs through the authenticated account service
   } finally { await server.close(); }
 });
 
-it.skipIf(!process.env.GATEWAY_BROWSER_TEST_ORIGIN)('device service completes authorization against the local Go gateway', async () => {
+// BINDER Media Studio: device authorization is refused in this build, even
+// against a local gateway fixture, so this upstream test is always skipped.
+it.skip('device service completes authorization against the local Go gateway', async () => {
   const origin = process.env.GATEWAY_BROWSER_TEST_ORIGIN!;
   const root = await mkdtemp(join(tmpdir(),'oc-gateway-api-'));
   const service = createGatewayAccountService({ dataDir:root, client:createGatewayClient(origin), activateRuntime:async()=>{ throw new Error('no test model'); }, closeRuntime:async()=>undefined, hasActiveTasks:()=>false, automaticPolling:false });

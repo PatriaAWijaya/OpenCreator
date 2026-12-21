@@ -1,7 +1,12 @@
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterEach, expect, it, vi } from 'vitest';
+import { afterEach, expect, it as upstreamIt, vi } from 'vitest';
+
+// BINDER Media Studio: the official account service is disabled in this build.
+// Upstream gateway account tests are skipped as a suite; BINDER policy tests
+// at the end of this file use upstreamIt and stay active.
+const it = upstreamIt.skip;
 import * as module from '../../src/gateway/account-service.js';
 import { GatewayError, type GatewayBootstrap } from '../../src/gateway/client.js';
 import { ModelProbeError, createModelSelectionProbe } from '../../src/gateway/model-selection-probe.js';
@@ -1718,4 +1723,31 @@ it('ignores a profile response that arrives after signing out', async () => {
   expect(await pending).toMatchObject({ authState: 'signed_out', account: null });
   await expect(readFile(join(f.root, 'config/gateway-credentials.json'))).rejects.toThrow();
   await f.service.close();
+});
+
+upstreamIt('BINDER Media Studio: stored official credentials are never loaded', async () => {
+  const f = await setup();
+  await seedSavedAccount(f);
+  const request = vi.spyOn(f.client, 'request');
+  try {
+    expect(await f.service.readState()).toMatchObject({
+      source: 'manual', authState: 'signed_out', activationState: 'inactive', account: null, models: []
+    });
+    expect(f.client.bootstrap).not.toHaveBeenCalled();
+    expect(request).not.toHaveBeenCalled();
+    expect(f.activate).not.toHaveBeenCalled();
+  } finally { await f.service.close(); }
+});
+
+upstreamIt('BINDER Media Studio: authorization, plans, and gateway source are refused', async () => {
+  const f = await setup();
+  const request = vi.spyOn(f.client, 'request');
+  try {
+    await expect(f.service.startAuthorization()).rejects.toMatchObject({ code: 'official_service_disabled', status: 403 });
+    expect(() => f.service.readPlans()).toThrow(expect.objectContaining({ code: 'official_service_disabled', status: 403 }));
+    await expect(f.service.setSource('gateway')).rejects.toMatchObject({ code: 'official_service_disabled', status: 403 });
+    expect(await f.service.readState()).toMatchObject({ source: 'manual', authState: 'signed_out' });
+    expect(request).not.toHaveBeenCalled();
+    expect(f.client.pollDevice).not.toHaveBeenCalled();
+  } finally { await f.service.close(); }
 });

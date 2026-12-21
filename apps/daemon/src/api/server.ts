@@ -563,7 +563,8 @@ export async function buildServer(input: BuildServerInput) {
   const officialManagers = new Map<string, AppServerRuntimeManager>();
   let officialBindings: ReturnType<typeof createGatewayRuntimeBindings> | undefined;
   let officialRuntimeIdentity: string | undefined;
-  const gatewayOrigin = input.gatewayOrigin ?? process.env.OPENCREATOR_GATEWAY_ORIGIN;
+  // BINDER Media Studio: ignore any configured official gateway origin.
+  const gatewayOrigin = undefined;
   const unavailable = async (): Promise<never> => { throw new GatewayError('services_not_ready'); };
   const readCommonProxy = async () => (await storedCreatorServicesConfigStore.read()).proxy;
   const gatewayClient: GatewayClient = gatewayOrigin ? createGatewayClient(gatewayOrigin, createOfficialFetch({ readProxy: readCommonProxy })) : {
@@ -642,7 +643,8 @@ export async function buildServer(input: BuildServerInput) {
   };
   const creatorTelemetry = createCreatorTelemetrySink({
     outbox: creatorTelemetryOutbox,
-    enabled: process.env.OPENCREATOR_TELEMETRY_ENABLED !== '0',
+    // BINDER Media Studio: telemetry is off by build policy, not opt out.
+    enabled: false,
     readStartAccount() {
       const authState = telemetryAuthState();
       const accountId = authState === 'signed_in' ? gatewayAccount.peekState().account?.id : undefined;

@@ -56,7 +56,8 @@ export function resolveProductionServerEnvironment(
   | 'gatewayOrigin'
 > {
   return {
-    gatewayOrigin: env.OPENCREATOR_GATEWAY_ORIGIN?.trim() || 'https://www.open-creator.ai',
+    // BINDER Media Studio: official gateway is disabled, BYOK only.
+    gatewayOrigin: '',
     ...optionalEnvironmentValue('appHome', env.OPENCREATOR_HOME),
     ...optionalEnvironmentValue('dataDir', env.OPENCREATOR_DATA_DIR),
     ...optionalEnvironmentValue('configFile', env.OPENCREATOR_CONFIG_FILE),

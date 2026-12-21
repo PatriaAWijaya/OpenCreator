@@ -29,7 +29,7 @@ describe('SettingsStore', () => {
     expect(store.read()).toMatchObject({
       closeBehavior: 'hide',
       notificationsEnabled: true,
-      telemetryEnabled: true
+      telemetryEnabled: false
     });
   });
 
@@ -88,13 +88,13 @@ describe('SettingsStore', () => {
     expect(store.read()).toMatchObject({
       closeBehavior: 'hide',
       notificationsEnabled: true,
-      telemetryEnabled: true
+      telemetryEnabled: false
     });
     const initialized = update.mock.calls[0]![1]({ version: 1 });
     expect(initialized.desktop).toMatchObject({
       closeBehavior: 'hide',
       notificationsEnabled: true,
-      telemetryEnabled: true
+      telemetryEnabled: false
     });
     expect(initialized.runtime).toMatchObject({
       codexMode: 'bundled'

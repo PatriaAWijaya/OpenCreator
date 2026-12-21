@@ -544,24 +544,9 @@ function GeneralSettings(props: {
             </AppSelect>
           </label>
         )}
-        {props.desktopTelemetryEnabled === undefined ? null : (
-          <label className="settings-row settings-control-row" htmlFor="settings-desktop-telemetry">
-            <span>
-              {t('settings.telemetry')}
-              <small className="settings-row-description">
-                {t('settings.telemetryDescription')}
-              </small>
-            </span>
-            <input
-              id="settings-desktop-telemetry"
-              className="settings-switch"
-              type="checkbox"
-              role="switch"
-              checked={props.desktopTelemetryEnabled}
-              onChange={event => props.onDesktopTelemetryEnabledChange?.(event.target.checked)}
-            />
-          </label>
-        )}
+        {/* BINDER Media Studio: telemetry is disabled by build policy and its
+            toggle is not shown. The desktopTelemetryEnabled props stay in the
+            component API as dormant plumbing for the desktop bridge. */}
       </div>
       <IssueList
         issues={pageIssues.issues}

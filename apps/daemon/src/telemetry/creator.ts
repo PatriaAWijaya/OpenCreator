@@ -20,7 +20,8 @@ export function createCreatorTelemetrySink(input: {
   enabled?: boolean;
 }) {
   const now = input.now ?? (() => new Date().toISOString());
-  let enabled = input.enabled !== false;
+  // BINDER Media Studio: telemetry locked off, setEnabled cannot re-enable it.
+  let enabled = false;
   let pending: CreatorTaskTrace[] = [];
   let scheduled = false;
   function scheduleTraceFlush(): void {
@@ -103,8 +104,9 @@ export function createCreatorTelemetrySink(input: {
         pending = [];
         input.outbox.clear();
       } else {
-        if (!enabled) input.outbox.clear();
-        enabled = true;
+        enabled = false;
+        pending = [];
+        input.outbox.clear();
       }
     },
     traceEnabled(): boolean { return enabled; },

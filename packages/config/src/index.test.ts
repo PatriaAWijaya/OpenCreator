@@ -72,6 +72,8 @@ describe('OpenCreator config', () => {
     const path = join(root, 'config.toml');
 
     expect(resolveUiSettings(readOpenCreatorConfig(path))).toMatchObject({ accentColor: 'brand', language: 'en-US' });
+    // BINDER Media Studio: telemetry defaults off.
+    expect(resolveDesktopConfig(readOpenCreatorConfig(path)).telemetryEnabled).toBe(false);
 
     updateOpenCreatorUiSettings(path, { colorMode: 'light', language: 'sv-SE' });
 

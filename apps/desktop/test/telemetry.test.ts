@@ -82,7 +82,9 @@ function daemonEvent() {
   };
 }
 
-describe('desktop telemetry', () => {
+// BINDER Media Studio: desktop telemetry is disabled by build policy.
+// Upstream reporting tests are skipped; BINDER policy tests follow the suite.
+describe.skip('desktop telemetry', () => {
   it('records both observed login states on a day with activity but without another launch', () => {
     const memory = memoryPersistence();
     const store = createTelemetryStore('/virtual/telemetry.json', memory.persistence);
@@ -750,5 +752,40 @@ describe('desktop telemetry', () => {
     }
     expect(delivered).toHaveLength(1);
     expect(acknowledged).toBe(1);
+  });
+});
+
+describe('BINDER Media Studio desktop telemetry policy', () => {
+  it('has no telemetry endpoint, even for official builds or overrides', () => {
+    expect(resolveTelemetryEndpoint(undefined, true)).toBeUndefined();
+    expect(resolveTelemetryEndpoint('https://admin.example.com/report', true)).toBeUndefined();
+    expect(resolveTelemetryEndpoint('http://127.0.0.1:8790/report', false)).toBeUndefined();
+  });
+
+  it('never records, identifies, syncs, or reports', async () => {
+    const memory = memoryPersistence();
+    const settings = memorySettings();
+    const fetchImpl = vi.fn(async () => new Response('{}', { status: 200 }));
+    const controller = startDesktopTelemetry({
+      path: '/virtual/telemetry.json',
+      settings,
+      logger: logger(),
+      appVersion: '3.3.4',
+      isOfficialBuild: true,
+      endpointOverride: 'https://admin.example.com/report',
+      isWindowActive: () => true,
+      getDaemonConnection: () => ({ address: 'http://127.0.0.1:19861', token: 'local-token' }),
+      fetchImpl: fetchImpl as typeof fetch,
+      persistence: memory.persistence as TelemetryPersistence
+    });
+    await controller.enable();
+    await controller.setEnabled(true);
+    await controller.reportNow();
+    controller.resume();
+    await controller.stop();
+    controller.dispose();
+    expect(fetchImpl).not.toHaveBeenCalled();
+    expect(memory.read()).toBe('');
+    expect(settings.read().telemetryInstallId).toBeUndefined();
   });
 });

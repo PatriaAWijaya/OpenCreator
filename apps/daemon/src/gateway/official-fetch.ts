@@ -3,6 +3,7 @@ import { request as httpsRequest } from 'node:https';
 import { Readable } from 'node:stream';
 import { createBrotliDecompress, createGunzip, createInflate } from 'node:zlib';
 import { HttpsProxyAgent } from 'https-proxy-agent';
+import { assertBinderOfficialUrlAllowed } from '../binder-media-studio.js';
 
 export function createOfficialFetch(input: {
   readProxy?(): Promise<string>;
@@ -31,6 +32,7 @@ export function createOfficialFetch(input: {
     return systemProxy;
   }
   return async (target, options) => {
+    assertBinderOfficialUrlAllowed(typeof target === 'string' || target instanceof URL ? target : target.url);
     const request = new Request(target, options);
     request.headers.set('Accept-Encoding', 'identity');
     const address = await proxy();

@@ -1,7 +1,11 @@
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { expect, it, vi } from 'vitest';
+import { expect, it as upstreamIt, vi } from 'vitest';
+
+// BINDER Media Studio: official gateway account/proxy is disabled in this build.
+// Upstream tests that load stored official credentials are skipped as a suite.
+const it = upstreamIt.skip;
 import { createGatewayClient, bootstrapSchema, type GatewayBootstrap } from '../../src/gateway/client.js';
 import { createGatewayAccountService } from '../../src/gateway/account-service.js';
 import { createGatewayConfigStore } from '../../src/gateway/config-store.js';

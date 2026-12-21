@@ -53,7 +53,8 @@ export function startUpdater(input: {
   const showMessageBox = input.showMessageBox
     ?? ((options: Electron.MessageBoxOptions) => dialog.showMessageBox(options));
 
-  if (!isPackaged) {
+  // BINDER Media Studio: upstream auto update is disabled by build policy.
+  if (true || !isPackaged) {
     return {
       dispose() {},
       checkNow: async () => undefined,

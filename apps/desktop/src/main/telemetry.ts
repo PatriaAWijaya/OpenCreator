@@ -4,7 +4,6 @@ import { dirname } from 'node:path';
 import type { DesktopLogger } from './logger.js';
 import type { SettingsStore } from './settings-store.js';
 
-const DEFAULT_TELEMETRY_URL = 'https://admin.clawee.work/api/v1/public/desktop-usage';
 const ACTIVE_INTERVAL_MS = 60_000;
 const REPORT_INTERVAL_MS = 6 * 60 * 60 * 1000;
 const EVENT_REPORT_INTERVAL_MS = 60_000;
@@ -55,6 +54,18 @@ export function startDesktopTelemetry(input: {
   reportIntervalMs?: number;
   eventReportIntervalMs?: number;
 }): DesktopTelemetryController {
+  // BINDER Media Studio: desktop telemetry is disabled by build policy.
+  // No launch counters, no install id, no reports, no daemon sync.
+  if (true) {
+    return {
+      enable: async () => undefined,
+      setEnabled: async () => undefined,
+      reportNow: async () => undefined,
+      stop: async () => undefined,
+      resume() {},
+      dispose() {}
+    };
+  }
   const now = input.now ?? (() => new Date());
   const store = createTelemetryStore(input.path, input.persistence);
   const endpoint = resolveTelemetryEndpoint(input.endpointOverride, input.isOfficialBuild);
@@ -375,7 +386,9 @@ export function resolveTelemetryEndpoint(
   override: string | undefined,
   isOfficialBuild: boolean
 ): string | undefined {
-  const value = override?.trim() || (isOfficialBuild ? DEFAULT_TELEMETRY_URL : '');
+  // BINDER Media Studio: no telemetry endpoint in this build, override ignored.
+  void override; void isOfficialBuild;
+  const value = '';
   if (value === '') return undefined;
   try {
     const url = new URL(value);

@@ -43,15 +43,18 @@ import {
 } from './packaged-app.js';
 const e2eDir = dirname(fileURLToPath(import.meta.url));
 const desktopDir = resolve(e2eDir, '..');
-const desktopVersion = (JSON.parse(
-  readFileSync(join(desktopDir, 'package.json'), 'utf8')
-) as { version: string }).version;
 const fakeCodexScript = join(e2eDir, 'fixtures', 'fake-codex.mjs');
 const fakeCodexLauncherSource = join(e2eDir, 'fixtures', 'fake-codex-launcher.go');
 
 test.describe.configure({ mode: 'serial' });
 
-test('@package-smoke 字幕转录余额不足时不自动重试，充值后手动重试产出字幕', async ({}, testInfo) => {
+// BINDER Media Studio: the official gateway service is disabled in this build
+// (gateway origin ignored, stored official credentials never loaded), so the
+// seven upstream tests below that drive a mock gateway account are skipped.
+// Tests that only used the gateway fixture to reach the workspace now launch
+// in local mode through launchPlatformProbeDesktop without any gateway.
+
+test.skip('@package-smoke 字幕转录余额不足时不自动重试，充值后手动重试产出字幕', async ({}, testInfo) => {
   test.setTimeout(210_000);
   const account = { id: 'subtitle-test', email: 'subtitle@example.test', verified: true };
   const models = [
@@ -231,7 +234,7 @@ test('@package-smoke 字幕转录余额不足时不自动重试，充值后手�
   }
 });
 
-test('@package-smoke 官方配音试听加载公开样本且不触发付费合成', async ({}, testInfo) => {
+test.skip('@package-smoke 官方配音试听加载公开样本且不触发付费合成', async ({}, testInfo) => {
   const account = { id: 'speech-test', email: 'speech@example.test', verified: true };
   const models = [
     { id: 'text-model', modality: 'text' as const, capabilities: ['chat'] },
@@ -293,7 +296,7 @@ test('@package-smoke 官方配音试听加载公开样本且不触发付费合�
   }
 });
 
-test('@package-smoke 慢网关不阻塞缓存账号进入工作区，后台恢复完成后可输入任务', async ({}, testInfo) => {
+test.skip('@package-smoke 慢网关不阻塞缓存账号进入工作区，后台恢复完成后可输入任务', async ({}, testInfo) => {
   const account = { id: 'startup-test', email: 'startup@example.test', verified: true };
   const models = [{ id: 'official-model', modality: 'text' as const, capabilities: ['responses'] }];
   let release!: () => void;
@@ -365,7 +368,7 @@ test('@package-smoke 慢网关不阻塞缓存账号进入工作区，后台恢�
   }
 });
 
-test('@package-smoke 直连模型目录挂起时进入工作区，退出取消后台恢复', async ({}, testInfo) => {
+test.skip('@package-smoke 直连模型目录挂起时进入工作区，退出取消后台恢复', async ({}, testInfo) => {
   const account = { id: 'direct-startup', email: 'direct-startup@example.test', verified: true };
   const models = [{ id: 'openai/gpt-4.1-mini', modality: 'text' as const, capabilities: ['responses'] }];
   const tunnels = new Set<Socket>();
@@ -439,7 +442,7 @@ test('@package-smoke 直连模型目录挂起时进入工作区，退出取消�
   }
 });
 
-test('@package-smoke 旧账号收到 gateway_migrated 后恢复新网关，个人中心不再报错', async ({}, testInfo) => {
+test.skip('@package-smoke 旧账号收到 gateway_migrated 后恢复新网关，个人中心不再报错', async ({}, testInfo) => {
   const account = { id: 'migrated-startup', email: 'migrated-startup@example.test', verified: true };
   const models = [{ id: 'gpt-4.1-mini', modality: 'text' as const, capabilities: ['responses', 'chat'] }];
   let usageRequests = 0;
@@ -506,7 +509,7 @@ test('@package-smoke 旧账号收到 gateway_migrated 后恢复新网关，个�
   }
 });
 
-test('@package-smoke 充值回跳进入个人中心并以网关订单确认到账', async ({}, testInfo) => {
+test.skip('@package-smoke 充值回跳进入个人中心并以网关订单确认到账', async ({}, testInfo) => {
   let paid = false;
   let orderChecks = 0;
   const account = { id: 'billing-test', email: 'billing@example.test', verified: true };
@@ -554,7 +557,7 @@ test('@package-smoke 充值回跳进入个人中心并以网关订单确认到�
   }
 });
 
-test('@package-smoke 授权回调保留图像生成工作台和草稿，模型初始化期间更新登录态', async ({}, testInfo) => {
+test.skip('@package-smoke 授权回调保留图像生成工作台和草稿，模型初始化期间更新登录态', async ({}, testInfo) => {
   let approved = false;
   let tokenRequests = 0;
   let releaseBootstrap!: () => void;
@@ -665,8 +668,7 @@ test('@package-smoke first run defaults to English and switches language across 
   const fixture = await launchPackagedDesktop('success', {
     signedOut: true,
     uiLanguage: null,
-    browserLanguage: 'zh-CN',
-    gatewayOrigin: 'http://127.0.0.1:9'
+    browserLanguage: 'zh-CN'
   });
   try {
     await fixture.page.waitForURL(url => url.protocol === 'opencreator-app:' && url.hostname === 'app');
@@ -804,7 +806,7 @@ test('打包 App 将旧 Electron 数据当作无关数据且不迁移', async ()
   }
 });
 
-test('实际 Desktop 包发送匿名日使用数据且不包含创作内容', async () => {
+test('BINDER Media Studio: Desktop 包不发送匿名日使用数据且遥测默认关闭', async () => {
   const reports: Array<Record<string, unknown>> = [];
   const server = createServer((request, response) => {
     let body = '';
@@ -829,27 +831,13 @@ test('实际 Desktop 包发送匿名日使用数据且不包含创作内容', as
     fixture = await launchPackagedDesktop('success', {
       telemetryUrl: `http://127.0.0.1:${address.port}/api/v1/public/desktop-usage`
     });
-    await expect.poll(() => reports.at(-1)).toMatchObject({
-      usage_date: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
-      launch_count: 1,
-      active_minutes: 0,
-      app_version: desktopVersion,
-      operating_system: process.platform,
-      architecture: process.arch,
-      install_id: expect.stringMatching(/^[0-9a-f-]{36}$/)
-    });
-    expect(Object.keys(reports.at(-1) ?? {}).sort()).toEqual([
-      'active_minutes',
-      'app_version',
-      'architecture',
-      'install_id',
-      'launch_count',
-      'operating_system',
-      'usage_date'
-    ]);
+    await expect.poll(async () => (await fixture!.page.evaluate(
+      () => window.opencreatorDesktop?.readBootstrapState()
+    ))?.phase).toBe('ready');
     expect(await fixture.page.evaluate(
       () => window.opencreatorDesktop?.readDesktopPreferences()
-    )).toMatchObject({ telemetryEnabled: true });
+    )).toMatchObject({ telemetryEnabled: false });
+    expect(reports).toEqual([]);
   } finally {
     if (fixture !== undefined) await closeFixture(fixture);
     await new Promise<void>((resolve, reject) => {
@@ -2087,59 +2075,13 @@ test('@package-smoke 设置关闭后退出时，关闭按钮结束实际 App', a
 type DesktopFixture = PackagedApp & {
   root: string;
   stateDir: string;
-  closeGateway?: () => Promise<void>;
 };
 
 async function launchPlatformProbeDesktop(mode: string): Promise<DesktopFixture> {
-  const account = { id: 'probe-test', email: 'probe@example.test', verified: true };
-  const models = [{ id: 'official-model', modality: 'text' as const, capabilities: ['responses'] }];
-  const gateway = createServer((request, response) => {
-    response.setHeader('Content-Type', 'application/json');
-    const path = request.url?.split('?')[0];
-    if (path === '/api/v1/client/bootstrap') {
-      response.end(JSON.stringify(bootstrap));
-    } else if (path === '/api/v1/client/models') {
-      response.end(JSON.stringify({ models }));
-    } else if (path === '/api/v1/client/usage') {
-      response.end(JSON.stringify({ keyVersion: '1' }));
-    } else if (path === '/api/v1/me') {
-      response.end(JSON.stringify({ account }));
-    } else {
-      response.writeHead(404);
-      response.end(JSON.stringify({ error: { code: 'not_found' } }));
-    }
-  });
-  await new Promise<void>((resolve, reject) => {
-    gateway.once('error', reject);
-    gateway.listen(0, '127.0.0.1', resolve);
-  });
-  const origin = `http://127.0.0.1:${(gateway.address() as AddressInfo).port}`;
-  const bootstrap = {
-    schemaVersion: 3 as const, account, models, defaults: { text: 'official-model' },
-    keyVersion: '1', bindingVersion: 'probe:1',
-    transport: 'gateway' as const, supplier: 'chatanywhere' as const,
-    baseUrl: `${origin}/v1`, keyRotation: false
-  };
-  const closeGateway = async () => {
-    gateway.closeAllConnections();
-    await new Promise<void>((resolve, reject) => {
-      gateway.close(error => error ? reject(error) : resolve());
-    });
-  };
-  try {
-    const fixture = await launchPackagedDesktop(mode, {
-      gatewayOrigin: origin,
-      gatewaySelectedModels: bootstrap.defaults,
-      gatewayCredentials: {
-        ...bootstrap, accessToken: 'private-access-token', refreshToken: 'private-refresh-token',
-        expiresIn: 900, accessExpiresAt: new Date(Date.now() + 900_000).toISOString()
-      }
-    });
-    return { ...fixture, closeGateway };
-  } catch (error) {
-    await closeGateway();
-    throw error;
-  }
+  // BINDER Media Studio: upstream seeded a mock gateway account here only to
+  // reach the workspace. The official service is disabled, so probe tests
+  // launch in local mode; waitForWorkspace confirms local setup instead.
+  return await launchPackagedDesktop(mode);
 }
 
 async function launchPackagedDesktop(
@@ -2398,8 +2340,7 @@ async function runtimeRequest<T>(
 }
 
 async function closeFixture(fixture: DesktopFixture): Promise<void> {
-  try { await closePackagedApp(fixture); }
-  finally { await fixture.closeGateway?.(); }
+  await closePackagedApp(fixture);
   if (process.env.OPENCREATOR_E2E_KEEP_TEMP !== '1') {
     rmSync(fixture.root, { recursive: true, force: true });
   }

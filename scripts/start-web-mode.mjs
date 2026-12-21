@@ -3,13 +3,14 @@ import { homedir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+// BINDER Media Studio: official gateway disabled in every mode.
 const origins = {
-  test: 'https://test.open-creator.ai',
-  production: 'https://www.open-creator.ai'
+  test: '',
+  production: ''
 };
 const mode = process.argv[2];
 const origin = origins[mode];
-if (!origin) {
+if (origin === undefined) {
   console.error('Usage: start-web-mode.mjs <test|production>');
   process.exitCode = 2;
 } else {

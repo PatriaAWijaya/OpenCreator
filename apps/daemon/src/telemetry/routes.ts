@@ -50,6 +50,7 @@ export async function registerTelemetryRoutes(
     const body = z.object({ enabled: z.boolean() }).strict().safeParse(request.body);
     if (!body.success) return reply.code(400).send(apiError('VALIDATION_FAILED', 'Invalid telemetry setting'));
     sink.setEnabled(body.data.enabled);
-    return { enabled: body.data.enabled };
+    // BINDER Media Studio: report the locked state, not the request.
+    return { enabled: sink.traceEnabled() };
   });
 }

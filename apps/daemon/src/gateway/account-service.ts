@@ -239,10 +239,12 @@ export function createGatewayAccountService(input: {
       manualModels = config.manualModels ?? {};
       region = config.region ?? 'auto'; state.supplierRegion = region;
       state.selectedModels = { ...selectedModels };
-      credentials = await store.readCredentials();
-      state.source = credentials ? 'gateway' : 'manual';
+      // BINDER Media Studio: stored official credentials are never loaded.
+      // The build runs manual BYOK only and never signs in to OpenCreator.
+      credentials = undefined;
+      state = { ...state, source: 'manual', authState: 'signed_out', activationState: 'inactive', account: null, bindingVersion: null, models: [], activationError: null };
       await saveConfiguration();
-      if (!credentials) return;
+      return;
       state.supplier = credentials.supplier;
       state.transport = credentials.transport;
       state.account = credentials.account ?? null; state.authState = 'signed_in'; state.models = credentials.models ?? [];
@@ -496,6 +498,7 @@ export function createGatewayAccountService(input: {
     }
   }
   async function startAuthorization() {
+    throw new GatewayError('official_service_disabled', 403);
     await initialize();
     if (credentials && state.authState === 'expired') {
       if (!input.hasPendingTasks?.()) await logout();
@@ -800,7 +803,7 @@ export function createGatewayAccountService(input: {
         await activateCurrent(false); return snapshotState();
       });
     },
-    readPlans() { return input.client.request('/api/v1/plans', ''); },
+    readPlans() { throw new GatewayError('official_service_disabled', 403); },
     async readAvatar(accountId: string) {
       await initialize(); await refresh();
       const current = assertSignedIn(); const expected = generation;
@@ -827,7 +830,7 @@ export function createGatewayAccountService(input: {
     async setSource(source: ServiceSource) {
       await initialize(); await serialize(async () => {
         if (source === 'manual' && (credentials || state.authState !== 'signed_out')) throw new GatewayError('logout_required', 409);
-        if (source === 'gateway') { assertSignedIn(); assertIdle(); await activateCurrent(); return; }
+        if (source === 'gateway') { throw new GatewayError('official_service_disabled', 403); }
         state.source = 'manual'; await saveConfiguration();
       });
     },

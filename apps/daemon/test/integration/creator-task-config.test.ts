@@ -6,7 +6,9 @@ import { expect, it, vi } from 'vitest';
 import { buildServer } from '../../src/api/server.js';
 import { createGatewayConfigStore } from '../../src/gateway/config-store.js';
 
-it.each([false, true])('starts a task-selected text model with no global text default (previous config error: %s)', async recover => {
+// BINDER Media Studio: official model task config depends on the disabled
+// gateway account, so this upstream integration test is skipped.
+it.skip.each([false, true])('starts a task-selected text model with no global text default (previous config error: %s)', async recover => {
   const root = await mkdtemp(join(tmpdir(), 'creator-task-config-'));
   const models = [
     { catalogSchema: 2, id: 'oc_1111111111111111', name: 'grok-4.7', modality: 'text', capabilities: ['chat', 'responses'], status: 'temporarily_unavailable', statusReason: 'price_review' },

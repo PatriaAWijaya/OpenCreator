@@ -1,0 +1,14 @@
+BINDER Media Studio
+Copyright 2026 Patria A. Wijaya and contributors
+
+This product includes software derived from OpenCreator
+(https://github.com/krillinai/OpenCreator), fork
+https://github.com/PatriaAWijaya/OpenCreator at commit
+c3987c1c274a248f9df49d2b281648c6a0504d67, licensed under the
+Apache License, Version 2.0. A copy of that license is in LICENSE.
+
+Files changed for BINDER Media Studio are marked in place with
+BINDER Media Studio comments. The official OpenCreator account
+service, credits, and billing are disabled in this build. OpenCreator
+and KrillinAI names are trademarks of their owners and are used here
+only to state origin.

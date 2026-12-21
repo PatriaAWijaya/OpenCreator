@@ -9,14 +9,14 @@ import { fileURLToPath } from 'node:url';
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const launcher = join(root, 'scripts', 'start-web-mode.mjs');
 
-test('Web startup modes pass the selected gateway origin to the existing dev command', () => {
+test('BINDER Media Studio: web startup modes pass an empty gateway origin to the existing dev command', () => {
   const temp = mkdtempSync(join(tmpdir(), 'opencreator-web-mode-'));
   const fakePnpm = join(temp, 'pnpm.cjs');
   writeFileSync(fakePnpm, 'process.stdout.write(JSON.stringify({ origin: process.env.OPENCREATOR_GATEWAY_ORIGIN, home: process.env.OPENCREATOR_HOME, args: process.argv.slice(2), cwd: process.cwd() }));\n');
   try {
     for (const [mode, origin, home] of [
-      ['test', 'https://test.open-creator.ai', join(homedir(), '.opencreator', 'development-test')],
-      ['production', 'https://www.open-creator.ai', join(homedir(), '.opencreator', 'development')]
+      ['test', '', join(homedir(), '.opencreator', 'development-test')],
+      ['production', '', join(homedir(), '.opencreator', 'development')]
     ]) {
       const result = spawnSync(process.execPath, [launcher, mode], {
         cwd: root,

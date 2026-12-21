@@ -65,13 +65,13 @@ it('uses the direct connection when no proxy is available', async () => {
 it('reuses proxy connections for repeated account refreshes', async () => {
   const fetcher = createOfficialFetch({ readProxy: async () => 'http://127.0.0.1:7897', platform: 'linux' });
   let remote = upstream();
-  const first = await fetcher('https://www.open-creator.ai/api/v1/billing/summary');
+  const first = await fetcher('https://api.openai.com/v1/models');
   remote.response.end('{}'); await first.text();
   const agent = mocks.request.mock.lastCall![1].agent;
   expect(agent.keepAlive).toBe(true);
   expect(agent.maxFreeSockets).toBe(2);
   remote = upstream();
-  const second = await fetcher('https://www.open-creator.ai/api/v1/billing/summary');
+  const second = await fetcher('https://api.openai.com/v1/models');
   remote.response.end('{}'); await second.text();
   expect(mocks.request.mock.lastCall![1].agent).toBe(agent);
 });
@@ -80,7 +80,7 @@ it('reads shared proxy changes for each request without restarting the transport
   let proxy = 'http://127.0.0.1:7897';
   const fetcher = createOfficialFetch({ readProxy: async () => proxy, platform: 'linux' });
   let remote = upstream();
-  const first = await fetcher('https://www.open-creator.ai/api/v1/client/models');
+  const first = await fetcher('https://api.openai.com/v1/models');
   remote.response.end('{}'); await first.text();
   expect(mocks.request.mock.lastCall![1].agent.proxy.port).toBe('7897');
   const firstAgent = mocks.request.mock.lastCall![1].agent;
@@ -92,11 +92,20 @@ it('reads shared proxy changes for each request without restarting the transport
   expect(mocks.request.mock.lastCall![1].agent).not.toBe(firstAgent);
   expect(destroy).not.toHaveBeenCalled();
   proxy = 'http://127.0.0.1:7897'; remote = upstream();
-  const third = await fetcher('https://www.open-creator.ai/api/v1/billing/summary');
+  const third = await fetcher('https://api.openai.com/v1/models');
   remote.response.end('{}'); await third.text();
   expect(mocks.request.mock.lastCall![1].agent).toBe(firstAgent);
   proxy = ''; const direct = vi.fn(async () => Response.json({})); vi.stubGlobal('fetch', direct);
   await fetcher('https://openrouter.ai/api/v1/images'); expect(direct).toHaveBeenCalledOnce();
+});
+
+it('BINDER Media Studio: rejects the official host before any network call', async () => {
+  const direct = vi.fn(); vi.stubGlobal('fetch', direct);
+  const fetcher = createOfficialFetch({ readProxy: async () => 'http://127.0.0.1:7897', platform: 'linux' });
+  await expect(fetcher('https://www.open-creator.ai/api/v1/billing/summary')).rejects.toThrow(/disabled/);
+  await expect(fetcher('https://test.open-creator.ai/api/v1/client/models')).rejects.toThrow(/disabled/);
+  expect(mocks.request).not.toHaveBeenCalled();
+  expect(direct).not.toHaveBeenCalled();
 });
 
 it('does not repeat a paid POST on another route when the proxy fails', async () => {

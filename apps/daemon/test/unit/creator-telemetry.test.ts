@@ -53,8 +53,10 @@ function event(eventId = '9d9dd73e-b27f-4f0f-a5ef-0f5763d04c1a'): CreatorTelemet
   };
 }
 
+// BINDER Media Studio: telemetry collection is locked off. Upstream sink-collection
+// tests below are skipped; outbox storage, event safety, and outcome mapping stay covered.
 describe('creator telemetry outbox', () => {
-  it('keeps task start and failure events while a trace batch is being written', async () => {
+  it.skip('keeps task start and failure events while a trace batch is being written', async () => {
     tempDir = mkdtempSync(join(tmpdir(), 'creator-task-trace-busy-'));
     const db = openRuntimeDatabase(join(tempDir, 'app.sqlite'));
     const outbox = createCreatorTelemetryOutbox(db);
@@ -90,7 +92,7 @@ describe('creator telemetry outbox', () => {
     }
   });
 
-  it.each(['video-download', 'transcription', 'image-generation', 'video-generation', 'smart-dubbing', 'auto-clip', 'stickman-video'])('scopes task lifecycle reporting to supported tasks: %s', async templateId => {
+  it.skip.each(['video-download', 'transcription', 'image-generation', 'video-generation', 'smart-dubbing', 'auto-clip', 'stickman-video'])('scopes task lifecycle reporting to supported tasks: %s', async templateId => {
     tempDir = mkdtempSync(join(tmpdir(), 'creator-task-lifecycle-'));
     const db = openRuntimeDatabase(join(tempDir, 'app.sqlite'));
     const outbox = createCreatorTelemetryOutbox(db);
@@ -115,7 +117,7 @@ describe('creator telemetry outbox', () => {
     }
   });
 
-  it('keeps the transcription position in a failed subtitle trace without adding a user message', async () => {
+  it.skip('keeps the transcription position in a failed subtitle trace without adding a user message', async () => {
     tempDir = mkdtempSync(join(tmpdir(), 'creator-task-trace-subtitle-'));
     const db = openRuntimeDatabase(join(tempDir, 'app.sqlite'));
     const outbox = createCreatorTelemetryOutbox(db);
@@ -140,7 +142,7 @@ describe('creator telemetry outbox', () => {
     }
   });
 
-  it('reports the video translation launch and preflight rejection separately from legacy stage events', async () => {
+  it.skip('reports the video translation launch and preflight rejection separately from legacy stage events', async () => {
     tempDir = mkdtempSync(join(tmpdir(), 'creator-task-trace-'));
     const db = openRuntimeDatabase(join(tempDir, 'app.sqlite'));
     const outbox = createCreatorTelemetryOutbox(db);
@@ -171,7 +173,7 @@ describe('creator telemetry outbox', () => {
     await new Promise<void>(resolve => setImmediate(resolve));
   });
 
-  it('reports only a source category for video translation launches', async () => {
+  it.skip('reports only a source category for video translation launches', async () => {
     const enqueueTrace = vi.fn<ReturnType<typeof createCreatorTelemetryOutbox>['enqueueTrace']>(async () => {});
     const sink = createCreatorTelemetrySink({ outbox: { enqueueTrace } as unknown as ReturnType<typeof createCreatorTelemetryOutbox>, readAccount: () => account });
     const cases = [
@@ -228,7 +230,7 @@ describe('creator telemetry outbox', () => {
     });
   });
 
-  it('keeps the task collector isolated from a locked trace database and the legacy outbox', async () => {
+  it.skip('keeps the task collector isolated from a locked trace database and the legacy outbox', async () => {
     tempDir = mkdtempSync(join(tmpdir(), 'creator-task-trace-lock-'));
     const path = join(tempDir, 'app.sqlite');
     const db = openRuntimeDatabase(path);
@@ -280,7 +282,7 @@ describe('creator telemetry outbox', () => {
     db.close();
   });
 
-  it('validates the telemetry setting and clears pending events when disabled', async () => {
+  it('BINDER Media Studio: telemetry setting cannot be re-enabled and clears pending events', async () => {
     tempDir = mkdtempSync(join(tmpdir(), 'creator-telemetry-setting-'));
     const db = openRuntimeDatabase(join(tempDir, 'app.sqlite'));
     const outbox = createCreatorTelemetryOutbox(db);
@@ -300,9 +302,10 @@ describe('creator telemetry outbox', () => {
     expect(outbox.count()).toBe(0);
 
     const enabled = await app.inject({ method: 'POST', url: '/telemetry/enabled', payload: { enabled: true } });
-    expect(enabled.json()).toEqual({ enabled: true });
-    outbox.enqueue(event(), 'second');
-    expect(outbox.count()).toBe(1);
+    expect(enabled.json()).toEqual({ enabled: false });
+    expect(sink.traceEnabled()).toBe(false);
+    sink.stageStarted({ id: 'job_1' } as CreatorJob, { id: 'stage_1' } as CreatorStageRun, 'test');
+    expect(outbox.count()).toBe(0);
     await app.close();
     db.close();
   });
@@ -503,7 +506,8 @@ describe('creator stage telemetry outcome mapping', () => {
   });
 });
 
-describe('creator stage telemetry lifecycle', () => {
+// BINDER Media Studio: sink collection is locked off, upstream lifecycle reporting is skipped.
+describe.skip('creator stage telemetry lifecycle', () => {
   it('reports the exact failed attempt diagnostic without changing the stage result', async () => {
     tempDir = mkdtempSync(join(tmpdir(), 'creator-telemetry-failure-'));
     const db = openRuntimeDatabase(join(tempDir, 'app.sqlite'));
@@ -605,6 +609,26 @@ describe('creator stage telemetry lifecycle', () => {
       outcome: 'interrupted',
       failure: { error_code: 'creator_stage_interrupted_on_restart' }
     });
+    db.close();
+  });
+});
+
+describe('BINDER Media Studio telemetry policy', () => {
+  it('stays off even when constructed enabled and re-enabled', async () => {
+    tempDir = mkdtempSync(join(tmpdir(), 'binder-telemetry-locked-'));
+    const db = openRuntimeDatabase(join(tempDir, 'app.sqlite'));
+    const outbox = createCreatorTelemetryOutbox(db);
+    const sink = createCreatorTelemetrySink({ outbox, readAccount: () => account, enabled: true });
+    expect(sink.traceEnabled()).toBe(false);
+    sink.setEnabled(true);
+    expect(sink.traceEnabled()).toBe(false);
+    sink.taskStarted({ id: 'job_1', templateId: 'video-download' } as CreatorJob);
+    sink.stageStarted({ id: 'job_1' } as CreatorJob, { id: 'stage_1' } as CreatorStageRun, 'test');
+    sink.stageFinished({ id: 'job_1' } as CreatorJob, { id: 'stage_1' } as CreatorStageRun, 'test', 'failed');
+    await new Promise<void>(resolve => setImmediate(resolve));
+    expect(outbox.count()).toBe(0);
+    expect(await outbox.listTrace()).toEqual([]);
+    await outbox.closeTrace();
     db.close();
   });
 });

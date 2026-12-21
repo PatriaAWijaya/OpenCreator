@@ -8,10 +8,11 @@ import {
 } from '@opencreator/config';
 import type { DesktopSettings } from '../shared/types.js';
 
+// BINDER Media Studio: telemetry defaults off and is disabled by build policy.
 const defaultSettings: DesktopSettings = {
   closeBehavior: 'hide',
   notificationsEnabled: true,
-  telemetryEnabled: true
+  telemetryEnabled: false
 };
 
 export type SettingsStore = {
@@ -103,7 +104,7 @@ function normalizeSettings(value: unknown): DesktopSettings {
   const settings: DesktopSettings = {
     closeBehavior,
     notificationsEnabled: value.notificationsEnabled !== false,
-    telemetryEnabled: value.telemetryEnabled !== false
+    telemetryEnabled: value.telemetryEnabled === true
   };
   if (
     typeof value.telemetryInstallId === 'string'

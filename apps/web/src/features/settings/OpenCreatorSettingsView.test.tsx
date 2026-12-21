@@ -534,7 +534,7 @@ describe('OpenCreatorSettingsView', () => {
     expect(screen.queryByRole('button', { name: 'Select 完成产物位置' })).not.toBeInTheDocument();
   });
 
-  it('shows the telemetry scope and allows Desktop users to disable it', () => {
+  it('BINDER Media Studio: hides the telemetry toggle even when Desktop reports it enabled', () => {
     const onDesktopTelemetryEnabledChange = vi.fn();
     render(
       <OpenCreatorSettingsView
@@ -546,11 +546,9 @@ describe('OpenCreatorSettingsView', () => {
       />
     );
 
-    const telemetry = screen.getByRole('switch', { name: /发送数据帮助我们改进/ });
-    expect(telemetry).toBeChecked();
-    fireEvent.click(telemetry);
-    expect(onDesktopTelemetryEnabledChange).toHaveBeenCalledWith(false);
-    expect(screen.getByText(/发送基本使用情况、错误信息及账号 ID/)).toBeInTheDocument();
+    expect(screen.queryByRole('switch', { name: /发送数据帮助我们改进/ })).not.toBeInTheDocument();
+    expect(screen.queryByText(/发送基本使用情况、错误信息及账号 ID/)).not.toBeInTheDocument();
+    expect(onDesktopTelemetryEnabledChange).not.toHaveBeenCalled();
   });
 
   it('does not show Codex CLI version on the initial general tab', () => {

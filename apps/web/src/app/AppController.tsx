@@ -4744,7 +4744,7 @@ export function AppController(props: AppControllerProps) {
       gatewayAccountService={gatewayAccountService}
       gatewayAccountState={gatewayAccountState}
       onGatewayStateChange={onGatewayStateChange}
-      onOpenPersonalCenter={() => openPrimaryView('account')}
+      onOpenPersonalCenter={() => undefined}
       openExternal={url => hostBridge.openExternal(url)}
       codexRuntimeService={connectionService}
       agentSetupNeeded={agentSetupNeeded}

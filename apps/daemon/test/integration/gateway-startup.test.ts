@@ -7,7 +7,9 @@ import { buildServer } from '../../src/api/server.js';
 import { createGatewayConfigStore } from '../../src/gateway/config-store.js';
 import type { SchedulerService } from '../../src/scheduler/service.js';
 
-it.each([[true, undefined], [false, undefined], [true, 'gateway'], [false, 'gateway']] as const)('网关请求未完成时本地服务已可用，调度等待恢复且关闭会取消恢复（提前关闭=%s，传输=%s）', async (closeWhileRestoring, transport) => {
+// BINDER Media Studio: gateway origin is ignored and stored official credentials
+// are never loaded, so upstream gateway-restore startup behavior is skipped.
+it.skip.each([[true, undefined], [false, undefined], [true, 'gateway'], [false, 'gateway']] as const)('网关请求未完成时本地服务已可用，调度等待恢复且关闭会取消恢复（提前关闭=%s，传输=%s）', async (closeWhileRestoring, transport) => {
   const root = await mkdtemp(join(tmpdir(), 'oc-gateway-startup-'));
   let release!: () => void;
   const waiting = new Promise<void>(resolve => { release = resolve; });
