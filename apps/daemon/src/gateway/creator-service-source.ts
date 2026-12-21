@@ -625,7 +625,7 @@ export function createGatewayCreatorSource(input: {
               throw new GatewayError(response.ok ? 'invalid_gateway_response' : 'official_service_unavailable', response.ok ? 503 : response.status);
             }
             if (!response.body) return reply.send();
-            const stream = Readable.fromWeb(response.body as import('node:stream/web').ReadableStream);
+            const stream = Readable.fromWeb(response.body as unknown as Parameters<typeof Readable.fromWeb>[0]);
             streaming = true;
             stream.once('close', () => { void reconcile().finally(finish); });
             const abort = () => stream.destroy(new Error('Official service forwarding was interrupted'));
@@ -654,7 +654,7 @@ async function requestDigest(body: unknown, contentType: string): Promise<string
   let value = body;
   if (Buffer.isBuffer(body) && contentType.startsWith('multipart/form-data')) {
     const form = await new Request('http://localhost', { method: 'POST', headers: { 'Content-Type': contentType }, body: new Uint8Array(body) }).formData();
-    const fields = await Promise.all([...form.entries()].map(async ([name, item]) => [name, typeof item === 'string' ? item : {
+    const fields = await Promise.all([...form.entries() as Iterable<[string, string | Blob]>].map(async ([name, item]) => [name, typeof item === 'string' ? item : {
       mime: item.type, size: item.size, digest: createHash('sha256').update(new Uint8Array(await item.arrayBuffer())).digest('hex')
     }]));
     value = fields.sort((left, right) => JSON.stringify(left).localeCompare(JSON.stringify(right)));

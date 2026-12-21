@@ -322,7 +322,7 @@ export function createDirectTransport(root: string, fetcher: typeof fetch = fetc
         if (resource === 'images/edits' && openRouter) {
           const form = await new Request('http://localhost', { method: 'POST', headers: { 'Content-Type': contentType }, body: new Uint8Array(body as Buffer) }).formData();
           const fields: Record<string, unknown> = {}; const references: unknown[] = [];
-          for (const [name, value] of form.entries()) {
+          for (const [name, value] of form.entries() as Iterable<[string, string | Blob]>) {
             if (typeof value === 'string') fields[name] = name === 'n' ? Number(value) : value;
             else if (name === 'image' || name === 'image[]') references.push({ type: 'image_url', image_url: { url: `data:${value.type || 'image/png'};base64,${Buffer.from(await value.arrayBuffer()).toString('base64')}` } });
           }

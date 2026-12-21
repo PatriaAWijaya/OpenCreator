@@ -95,7 +95,7 @@ export async function createDirectRuntime(key: string, fetcher: typeof fetch = f
       const bodyStream = officialEventStream(response.body, async error => {
         await reportFailure(creatorServiceFailureFacts(error));
       }, success);
-      await pipeline(Readable.fromWeb(bodyStream as import('node:stream/web').ReadableStream), res);
+      await pipeline(Readable.fromWeb(bodyStream as unknown as Parameters<typeof Readable.fromWeb>[0]), res);
     } catch (error) {
       if (use && !failureReported && !succeeded && !controller.signal.aborted) await reportFailure(publicFactsFromFailure(error));
       const status = error instanceof GatewayError && error.status >= 400 && error.status <= 599 ? error.status : 503;

@@ -31,7 +31,7 @@ export function createOfficialFetch(input: {
     }
     return systemProxy;
   }
-  return async (target, options) => {
+  return (async (target: Parameters<typeof fetch>[0], options?: Parameters<typeof fetch>[1]) => {
     assertBinderOfficialUrlAllowed(typeof target === 'string' || target instanceof URL ? target : target.url);
     const request = new Request(target, options);
     request.headers.set('Accept-Encoding', 'identity');
@@ -69,10 +69,10 @@ export function createOfficialFetch(input: {
         responseHeaders.delete('transfer-encoding');
         const status = response.statusCode ?? 502;
         resolve(new Response([204, 205, 304].includes(status) ? null
-          : Readable.toWeb(body) as ReadableStream<Uint8Array>, { status, headers: responseHeaders }));
+          : Readable.toWeb(body) as unknown as ReadableStream<Uint8Array>, { status, headers: responseHeaders }));
       });
       remote.once('error', reject);
       remote.end(content);
     });
-  };
+  }) as typeof fetch;
 }

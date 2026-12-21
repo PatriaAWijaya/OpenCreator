@@ -245,12 +245,14 @@ export function createGatewayAccountService(input: {
       state = { ...state, source: 'manual', authState: 'signed_out', activationState: 'inactive', account: null, bindingVersion: null, models: [], activationError: null };
       await saveConfiguration();
       return;
-      state.supplier = credentials.supplier;
-      state.transport = credentials.transport;
-      state.account = credentials.account ?? null; state.authState = 'signed_in'; state.models = credentials.models ?? [];
-      if (credentials.modelAccessError) { restoreModelAccessError(credentials.modelAccessError); return; }
+      // Unreachable in BINDER Media Studio, kept dormant for upstream merge.
+      const stored = credentials as GatewayCredentials;
+      state.supplier = stored.supplier;
+      state.transport = stored.transport;
+      state.account = stored.account ?? null; state.authState = 'signed_in'; state.models = stored.models ?? [];
+      if (stored.modelAccessError) { restoreModelAccessError(stored.modelAccessError); return; }
       if (input.deferStartupActivation) {
-        const cached = bootstrapSchema.safeParse(credentials);
+        const cached = bootstrapSchema.safeParse(stored);
         // Catalog preparation may access the network; only restore the local snapshot before listen.
         if (cached.success) state.models = withModelCatalog(cached.data, officialModelPolicy(cached.data.models)).models;
         state.activationState = 'loading';
@@ -514,7 +516,7 @@ export function createGatewayAccountService(input: {
     state.source = 'gateway'; state.authState = 'authorizing'; state.activationState = 'loading'; state.activationError = null;
     await saveConfiguration();
     schedulePoll(grant.attemptId, grant.interval);
-    return { attemptId: grant.attemptId, authorizationUrl: grant.authorizationUrl, expiresAt: new Date(attempt.expiresAt).toISOString() };
+    return { attemptId: grant.attemptId, authorizationUrl: grant.authorizationUrl, expiresAt: new Date(attempt!.expiresAt).toISOString() };
   }
   async function pollAuthorization(id: string) {
     const current = attempt; if (!current || current.attemptId !== id) return;
