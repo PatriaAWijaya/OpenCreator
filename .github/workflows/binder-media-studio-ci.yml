@@ -1,0 +1,89 @@
+name: BINDER Media Studio CI
+
+# Gate hemat khusus branch binder-media-studio.
+# ci.yml warisan upstream hanya memicu push ke master, jadi push branch ini
+# tidak pernah menjalankan CI. Workflow ini menjalankan typecheck dan test
+# terpilih pada paket yang diubah branch (config, daemon, desktop, web)
+# tanpa e2e, build penuh, Windows, atau release.
+# workflow_dispatch baru bisa dipakai sesudah file ini ada di master,
+# selama hanya di branch pemicunya push branch ini.
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - binder-media-studio
+
+permissions:
+  contents: read
+
+concurrency:
+  group: binder-media-studio-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - name: Selected test files must exist
+        # Script test paket memakai --passWithNoTests, jadi filter yang
+        # tidak cocok bisa hijau tanpa menjalankan apa pun. Guard ini
+        # membuat file terpilih yang hilang atau berganti nama jadi merah.
+        run: |
+          for f in \
+            packages/config/src/index.test.ts \
+            apps/daemon/test/unit/binder-media-studio.test.ts \
+            apps/daemon/test/unit/creator-telemetry.test.ts \
+            apps/daemon/test/unit/gateway-account-service.test.ts \
+            apps/daemon/test/unit/gateway-official-fetch.test.ts \
+            apps/daemon/test/unit/gateway-proxy.test.ts \
+            apps/daemon/test/unit/startup.test.ts \
+            apps/desktop/test/settings-store.test.ts \
+            apps/desktop/test/telemetry.test.ts \
+            apps/desktop/test/updater.test.ts \
+            apps/web/src/app/App.test.tsx \
+            apps/web/src/features/settings/OpenCreatorSettingsView.test.tsx \
+            apps/web/src/features/settings/StartupAgentSetup.test.tsx \
+            scripts/start-web-mode.test.mjs; do
+            test -f "$f" || { echo "missing selected test file: $f"; exit 1; }
+          done
+      - run: pnpm install --frozen-lockfile
+      - name: Compile templates for daemon tests
+        run: pnpm templates:ci
+      - name: Typecheck changed packages
+        run: |
+          pnpm --filter @opencreator/config typecheck
+          pnpm --filter @opencreator/daemon typecheck
+          pnpm --filter @opencreator/desktop typecheck
+          pnpm --filter @opencreator/web typecheck
+      - name: Test config
+        run: pnpm --filter @opencreator/config test -- src/index.test.ts
+      - name: Test daemon (selected)
+        run: >-
+          pnpm --filter @opencreator/daemon test --
+          test/unit/binder-media-studio.test.ts
+          test/unit/creator-telemetry.test.ts
+          test/unit/gateway-account-service.test.ts
+          test/unit/gateway-official-fetch.test.ts
+          test/unit/gateway-proxy.test.ts
+          test/unit/startup.test.ts
+      - name: Test desktop (selected)
+        run: >-
+          pnpm --filter @opencreator/desktop test --
+          test/settings-store.test.ts
+          test/telemetry.test.ts
+          test/updater.test.ts
+      - name: Test web (selected)
+        run: >-
+          pnpm --filter @opencreator/web test --
+          src/app/App.test.tsx
+          src/features/settings/OpenCreatorSettingsView.test.tsx
+          src/features/settings/StartupAgentSetup.test.tsx
+      - name: Test web startup modes
+        run: node --test scripts/start-web-mode.test.mjs
