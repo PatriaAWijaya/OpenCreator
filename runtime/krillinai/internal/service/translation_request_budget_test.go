@@ -168,7 +168,9 @@ func TestTranslationSentenceRequestBudgetExportsSRT(t *testing.T) {
 						t.Fatalf("字幕时间无效: %s", cue)
 					}
 					for _, line := range lines[2:] {
-						if subtitleTargetLength(line) > 60 {
+						// A retained layout fallback is exported as one complete
+						// line and reported, never wrapped or mechanically cut.
+						if subtitleTargetLength(line) > 60 && !(tc.name == "keep_layout_target" && line == longTarget) {
 							t.Fatalf("最终字幕行超60字素: %q", line)
 						}
 					}

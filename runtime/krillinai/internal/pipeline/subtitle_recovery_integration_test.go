@@ -41,7 +41,7 @@ func TestSubtitleRecoveryIntegration(t *testing.T) {
 					content, _ := json.Marshal(map[string]any{"sentences": []any{map[string]any{"sentence_id": "1", "target_text": target, "segments": []any{map[string]string{"source": "Hello.", "target": target}}}}})
 					if strings.Contains(request.Messages[len(request.Messages)-1].Content, "Extract a small video-specific glossary") {
 						content = []byte(`{"terms":[]}`)
-					} else if strings.HasPrefix(request.Messages[len(request.Messages)-1].Content, "检查以下") {
+					} else if strings.HasPrefix(request.Messages[len(request.Messages)-1].Content, "Review the complete source sentences") {
 						content = []byte(`{"corrections":[]}`)
 					} else {
 						calls.Add(1)
@@ -77,10 +77,11 @@ func TestSubtitleRecoveryIntegration(t *testing.T) {
 					if err != nil || len(blocks) != 1 || strings.Join(blocks[0].Lines, "") != target || blocks[0].Timestamp != "00:00:01,000 --> 00:00:03,000" {
 						t.Fatalf("最终导出内容或时间丢失: %+v err=%v", blocks, err)
 					}
-					for _, line := range blocks[0].Lines {
-						if len([]rune(line)) > config.Conf.App.MaxSentenceLength {
-							t.Fatalf("最终导出行超过上限: %q", line)
-						}
+					// Export never wraps a retained fallback: the complete target
+					// stays on one line in its original cue and the overflow is
+					// reported by ReportSubtitleLengthFallbacks instead.
+					if len(blocks[0].Lines) != 1 || blocks[0].Lines[0] != target {
+						t.Fatalf("最终导出不得折行或丢失译文: %+v", blocks[0].Lines)
 					}
 				}
 				run()

@@ -33,6 +33,10 @@ type pairedSentence struct {
 	Target         []string `json:"target_segments"`
 	Source         []string `json:"source_segments"`
 	LayoutFallback bool     `json:"layout_fallback,omitempty"`
+	// LayoutFallbackDelivered distinguishes a fallback that finished bounded
+	// recovery and was delivered from an incomplete candidate saved before a
+	// disconnect; only the former is reused without another repair attempt.
+	LayoutFallbackDelivered bool `json:"layout_fallback_delivered,omitempty"`
 	Untranslated   bool     `json:"untranslated,omitempty"`
 	Naturalized    bool     `json:"naturalized,omitempty"`
 }
@@ -356,6 +360,9 @@ func (t *Translator) translatePairedSentencesWithTimings(ctx context.Context, te
 	}
 	// 检查点独立于按顺序提交的旧回调，后面的成功句不会因前句出错而丢失。
 	save := func(sentence pairedSentence, complete bool) error {
+		if complete && sentence.LayoutFallback {
+			sentence.LayoutFallbackDelivered = true
+		}
 		mu.Lock()
 		defer mu.Unlock()
 		if err := checkpoint.save(sentence); err != nil {
@@ -399,7 +406,7 @@ func (t *Translator) translatePairedSentencesWithTimings(ctx context.Context, te
 		for _, source := range input.Sentences {
 			if cached, exists := checkpoint.sentences[source.ID]; exists {
 				if recovered, ok := t.recoverPairedSentence(cached, source, originLang, targetLang); ok {
-					if pairedSentenceWithinLimit(recovered, limit) || recovered.LayoutFallback {
+					if pairedSentenceWithinLimit(recovered, limit) || (cached.LayoutFallback && len(recovered.Source) <= 1 && len(recovered.Target) == 1 && (cached.LayoutFallbackDelivered || subtitleTargetLength(recovered.Target[0]) <= subtitleAcceptedLimit(limit))) {
 						// A checkpoint already marked as a layout fallback was delivered
 						// as a complete single line after bounded recovery; changing the
 						// display limit must not retranslate or mechanically re-cut it.
