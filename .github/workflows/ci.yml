@@ -165,6 +165,14 @@ jobs:
       - run: pnpm --filter @opencreator/web build
       - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm e2e apps/web/e2e/web-desktop-parity.spec.ts --project=chromium-desktop
+      - name: Preserve web parity diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: web-parity-diagnostics
+          path: test-results/playwright/
+          if-no-files-found: ignore
+          retention-days: 14
       - run: pnpm perf:measure
       - run: pnpm perf:check
         env:

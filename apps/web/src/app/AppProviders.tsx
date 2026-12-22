@@ -7,7 +7,7 @@ export function AppProviders({ children }: PropsWithChildren) {
   return (
     <LanguageProvider>
       <ConfirmDialogProvider>
-        <HashRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+        <HashRouter>
           {children}
         </HashRouter>
       </ConfirmDialogProvider>
