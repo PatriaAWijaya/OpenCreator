@@ -54,6 +54,10 @@ describe('Desktop updater (BINDER Media Studio)', () => {
 
     updater.emit('update-available', { version: '1.2.3' });
     updater.emit('update-downloaded', { version: '1.2.3' });
+    // The disabled controller registers no listeners by design, and a bare
+    // EventEmitter throws on an unhandled 'error' emit, so the test owns
+    // the sink for this synthetic event.
+    updater.on('error', () => {});
     updater.emit('error', new Error('network unavailable'));
     await Promise.resolve();
 
