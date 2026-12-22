@@ -54,8 +54,14 @@ jobs:
             test -f "$f" || { echo "missing selected test file: $f"; exit 1; }
           done
       - run: pnpm install --frozen-lockfile
-      - name: Compile templates for daemon tests
-        run: pnpm templates:ci
+      - name: Prepare generated build inputs
+        # config mengimpor tipe @opencreator/protocol dan tidak punya
+        # pretypecheck, jadi protocol dan config dibangun dulu seperti
+        # job compile di ci.yml upstream.
+        run: |
+          pnpm templates:ci
+          pnpm --filter @opencreator/protocol build
+          pnpm --filter @opencreator/config build
       - name: Typecheck changed packages
         run: |
           pnpm --filter @opencreator/config typecheck
