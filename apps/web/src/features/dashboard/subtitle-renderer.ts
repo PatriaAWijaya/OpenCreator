@@ -2,6 +2,9 @@ import JASSUB from 'jassub';
 import workerUrl from 'jassub/dist/worker/worker.js?worker&url';
 import wasmUrl from 'jassub/dist/wasm/jassub-worker.wasm?url';
 import modernWasmUrl from 'jassub/dist/wasm/jassub-worker-modern.wasm?url';
+import { installVideoFrameCallbackFallback } from './video-frame-callback.js';
+
+installVideoFrameCallbackFallback();
 
 class CompositionRenderer extends JASSUB {
   override async resize(forceRepaint = false, width = 0, height = 0) {

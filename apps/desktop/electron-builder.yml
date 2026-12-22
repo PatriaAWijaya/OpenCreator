@@ -53,8 +53,10 @@ extraResources:
     to: codex-runtime
   - from: .pack/stickman-assets
     to: daemon/runtime/stickman-assets
-  - from: .pack/components/remotion-component.json
-    to: daemon/runtime/remotion-component.json
+  - from: ../../THIRD_PARTY_NOTICES.md
+    to: THIRD_PARTY_NOTICES.md
+  - from: ../../licenses
+    to: licenses
   - from: ../web/dist
     to: web
   - from: resources

@@ -738,6 +738,9 @@ export default function StickmanVideoWorkspace(props: {
       onBack={props.onBack}
     >
       <div className="creator-tool-stack stickman-tool-stack">
+        <p role="note" className="stickman-optional-component-note">
+          {l('动画渲染使用可选的 Remotion 组件，本安装包不包含该组件。使用渲染功能需要你自己的 Remotion 许可证并自行提供组件；未提供时任务会在开始前被阻止，不会消耗模型额度。', 'Animation rendering uses an optional Remotion component that is not included in this package. Rendering requires your own Remotion license and a component you supply yourself. Without it, jobs are blocked before they start and no model credits are spent.')}
+        </p>
         <div className="stickman-tool-top">
           <OfficialTaskModelFields modalities={sourceType === 'url' ? ['text', 'speech', 'image', 'transcription'] : ['text', 'speech', 'image']} disabled={isBusy || scriptSubmitting} />
           <nav className="video-translation-steps creator-tool-steps stickman-steps" aria-label={l('火柴人视频制作步骤', 'Stickman video steps')}>

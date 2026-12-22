@@ -30,7 +30,6 @@ import {
 } from './image-settings.js';
 import { creatorResultSnapshotForVersion } from './result-snapshots.js';
 import { resolveCreatorStageInputs } from './stage-runner.js';
-import { readStickmanRemotionRuntime } from './stickman/remotion-runtime.js';
 import type { RemotionComponentManager } from './stickman/remotion-component.js';
 import { validateBilibiliSource } from './templates/video-translation-actions.js';
 import type { VideoMetadataService } from '../video-metadata/service.js';
@@ -278,20 +277,25 @@ export function createCreatorPreflight(input: {
       if (stage.executor === 'stickman-delivery' && input.ffmpegPath === undefined) {
         add('warning', { id: 'ffmpeg', title: 'FFmpeg unavailable', message: 'Delivery checks will skip video frame sampling.', executionMode: 'local' });
       }
-      if (stage.executor === 'stickman-remotion') {
+      // BINDER Media Studio: Remotion is an optional component that is
+      // not included in this package. Block stickman jobs at the first
+      // stage, before any model spend, when no user-supplied component
+      // under the user's own Remotion license is configured.
+      if (job.templateId === 'stickman-video' && input.remotionComponent === undefined) {
+        add('blocked', {
+          id: 'stickman-runtime',
+          title: 'Stickman rendering is not available in this package',
+          message: 'Stickman rendering uses Remotion, which is not included and requires your own Remotion license. Supply your own licensed component to enable it.',
+          executionMode: 'local'
+        }, { label: 'Open local component settings', deepLink: '#/settings?tab=local-components&component=remotion' });
+      } else if (stage.executor === 'stickman-remotion' && input.remotionComponent) {
         try {
-          if (input.remotionComponent) {
-            const component = await input.remotionComponent.status();
-            if (!component.available) throw new Error(component.error ?? 'remotion_component_unavailable');
-            add(component.state === 'ready' ? 'ready' : 'warning', {
-              id: 'stickman-runtime', title: 'Remotion rendering component',
-              message: component.state === 'ready' ? 'The Remotion rendering component is ready.' : 'Remotion will be prepared on demand. Rendering will continue automatically when ready.', executionMode: 'local'
-            });
-          } else {
-            if (input.stickmanRuntimeRoot === undefined) throw new Error('stickman_runtime_unavailable');
-            readStickmanRemotionRuntime(input.stickmanRuntimeRoot);
-            add('ready', { id: 'stickman-runtime', title: 'Stickman rendering Runtime', message: 'Remotion Runtime assets passed verification.', executionMode: 'local' });
-          }
+          const component = await input.remotionComponent.status();
+          if (!component.available) throw new Error(component.error ?? 'remotion_component_unavailable');
+          add(component.state === 'ready' ? 'ready' : 'warning', {
+            id: 'stickman-runtime', title: 'Remotion rendering component',
+            message: component.state === 'ready' ? 'The Remotion rendering component is ready.' : 'Your Remotion component will be prepared on demand. Rendering will continue automatically when ready.', executionMode: 'local'
+          });
         } catch (error) {
           add('blocked', {
             id: 'stickman-runtime',

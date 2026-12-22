@@ -165,7 +165,7 @@ export function createRemotionComponentManager(input: {
         id: 'remotion', name: 'Remotion', available: release !== undefined,
         version: prepared ? release?.remotionVersion ?? null : null,
         supportedVersion: release?.remotionVersion ?? null, installedAt, path: resolve(input.root),
-        source: 'OpenCreator release · SHA-256 verified', models: [], model: null,
+        source: 'User-supplied component · SHA-256 verified', models: [], model: null,
         state, item: typeof progress.dependencyItem === 'string' ? progress.dependencyItem : null,
         downloadedBytes: numeric(progress.downloadedBytes) ?? 0, totalBytes: numeric(progress.totalBytes),
         percent: state === 'ready' ? 100 : numeric(progress.dependencyPercent),
@@ -197,6 +197,25 @@ export function createRemotionComponentManager(input: {
 }
 
 export type RemotionComponentManager = ReturnType<typeof createRemotionComponentManager>;
+
+// BINDER Media Studio: the default package does not bundle, host, or
+// download Remotion. Stickman rendering is an optional component that
+// only exists when the user supplies it under their own Remotion license
+// (OPENCREATOR_REMOTION_COMPONENT_MANIFEST). Until then the honest state
+// is unsupported, with no download offered.
+export function unavailableRemotionComponentStatus(root: string): CreatorRuntimeComponent {
+  return {
+    id: 'remotion', name: 'Remotion', available: false,
+    version: null, supportedVersion: null, installedAt: null,
+    path: resolve(root),
+    source: 'Not included in this package. Requires your own Remotion license.',
+    models: [], model: null,
+    state: 'unsupported', item: null,
+    downloadedBytes: 0, totalBytes: null,
+    percent: null, bytesPerSecond: null, remainingSeconds: null,
+    error: 'stickman_remotion_component_unavailable_requires_own_license'
+  };
+}
 
 function canceled() { return Object.assign(new Error('Creator stage was canceled'), { code: 'creator_stage_canceled' }); }
 function numeric(value: CreatorJson | undefined) { return typeof value === 'number' && Number.isFinite(value) ? value : null; }

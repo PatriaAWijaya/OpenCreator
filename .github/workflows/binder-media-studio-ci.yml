@@ -53,6 +53,8 @@ jobs:
             scripts/start-web-mode.test.mjs; do
             test -f "$f" || { echo "missing selected test file: $f"; exit 1; }
           done
+      - name: License gate for the default package
+        run: node scripts/check-license-gate.mjs
       - run: pnpm install --frozen-lockfile
       - name: Prepare generated build inputs
         # config mengimpor tipe @opencreator/protocol dan tidak punya

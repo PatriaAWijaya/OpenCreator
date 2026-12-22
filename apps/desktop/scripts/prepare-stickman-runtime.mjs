@@ -23,6 +23,16 @@ import {
 import { copyRemotionDependencies, createRemotionComponentArtifact } from './remotion-component-artifact.mjs';
 import { signRemotionComponent } from './sign-creator-runtime-after-pack.mjs';
 
+// BINDER Media Studio: this builds the optional Remotion component. It
+// is not part of the default package and must only run for a build made
+// under the builder's own Remotion license.
+if (process.env.OPENCREATOR_INCLUDE_REMOTION_COMPONENT !== '1') {
+  throw new Error(
+    'Refusing to build the optional Remotion component. '
+    + 'Set OPENCREATOR_INCLUDE_REMOTION_COMPONENT=1 only for a build '
+    + 'covered by your own Remotion license.'
+  );
+}
 const scriptDir = dirname(fileURLToPath(import.meta.url));
 const desktopDir = resolve(scriptDir, '..');
 const rootDir = resolve(desktopDir, '../..');
@@ -45,16 +55,16 @@ const characterRoot = join(assetsRoot, 'characters');
 const visualAssetRoot = join(assetsRoot, 'visual-assets');
 const remotionVersion = '4.0.473';
 const chromiumVersion = '149.0.7790.0';
-const requireFromDaemon = createRequire(join(rootDir, 'apps', 'daemon', 'package.json'));
+const requireFromDaemon = createRequire(join(rootDir, 'optional', 'stickman-remotion', 'package.json'));
 const { bundle } = requireFromDaemon('@remotion/bundler');
-const yauzl = requireFromDaemon('yauzl');
+const yauzl = createRequire(join(rootDir, 'apps', 'daemon', 'package.json'))('yauzl');
 
 rmSync(outputRoot, { recursive: true, force: true });
 mkdirSync(outputRoot, { recursive: true });
 rmSync(assetsRoot, { recursive: true, force: true });
 mkdirSync(assetsRoot, { recursive: true });
 await bundle({
-  entryPoint: join(rootDir, 'packages', 'stickman-remotion', 'src', 'index.ts'),
+  entryPoint: join(rootDir, 'optional', 'stickman-remotion', 'src', 'index.ts'),
   outDir: bundleRoot,
   enableCaching: false,
   onProgress: () => undefined,
@@ -83,7 +93,7 @@ cpSync(dirname(browserSource), browserRoot, { recursive: true });
 const packagedBrowserExecutable = join(browserRoot, basename(browserSource));
 
 cpSync(
-  join(rootDir, 'packages', 'stickman-remotion', 'assets', 'fonts'),
+  join(rootDir, 'optional', 'stickman-remotion', 'assets', 'fonts'),
   fontRoot,
   { recursive: true }
 );

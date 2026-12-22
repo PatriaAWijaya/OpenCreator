@@ -5,7 +5,7 @@ import { YtDlpUpdateError } from '../creator/yt-dlp/update-manager.js';
 import { apiError } from './errors.js';
 import type { CreatorServicesConfig } from '@opencreator/protocol';
 import type { createKrillinDependencyLoader } from '../creator/krillin/dependency-loader.js';
-import type { RemotionComponentManager } from '../creator/stickman/remotion-component.js';
+import { unavailableRemotionComponentStatus, type RemotionComponentManager } from '../creator/stickman/remotion-component.js';
 
 const componentDownloadSchema = z.object({
   componentId: z.enum(['whisperkit', 'whisper.cpp', 'faster-whisper', 'remotion']).optional()
@@ -14,7 +14,7 @@ const componentDownloadSchema = z.object({
 export async function registerCreatorRuntimeRoutes(
   server: FastifyInstance,
   ytDlp: YtDlpUpdateManager | undefined,
-  local?: { loader: ReturnType<typeof createKrillinDependencyLoader>; readConfig(): Promise<CreatorServicesConfig>; remotion?: RemotionComponentManager }
+  local?: { loader: ReturnType<typeof createKrillinDependencyLoader>; readConfig(): Promise<CreatorServicesConfig>; remotion?: RemotionComponentManager; remotionRoot?: string }
 ): Promise<void> {
   server.addHook('preClose', () => {
     ytDlp?.close();
@@ -49,7 +49,7 @@ export async function registerCreatorRuntimeRoutes(
   server.get('/creator/components/status', async (_request, reply) => {
     if (local === undefined) return reply.code(503).send(apiError('creator_components_unavailable', 'Local components are unavailable'));
     const status = await local.loader.status(await local.readConfig());
-    if (local.remotion) status.components.push(await local.remotion.status());
+    status.components.push(local.remotion ? await local.remotion.status() : unavailableRemotionComponentStatus(local.remotionRoot ?? ''));
     return status;
   });
   server.post('/creator/components/download', async (request, reply) => {
@@ -58,13 +58,13 @@ export async function registerCreatorRuntimeRoutes(
       const body = componentDownloadSchema.parse(request.body);
       const config = await local.readConfig();
       if (body?.componentId === 'remotion') {
-        if (!local.remotion) throw new Error('Remotion components are unavailable');
+        if (!local.remotion) throw new Error('Remotion is not included in this package and requires your own Remotion license.');
         await local.remotion.download();
       } else {
         await local.loader.download(config, body?.componentId);
       }
       const status = await local.loader.status(config);
-      if (local.remotion) status.components.push(await local.remotion.status());
+      status.components.push(local.remotion ? await local.remotion.status() : unavailableRemotionComponentStatus(local.remotionRoot ?? ''));
       return status;
     } catch (error) {
       return reply.code(400).send(apiError('creator_component_download_unavailable', error instanceof Error ? error.message : 'Component download unavailable'));

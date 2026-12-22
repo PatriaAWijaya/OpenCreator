@@ -210,12 +210,10 @@ describe('Desktop release workflow', () => {
     expect(releaseWorkflow).toContain(
       'restore-keys: |\n            codex-runtime-${{ runner.os }}-${{ matrix.arch }}-'
     );
-    expect(releaseWorkflow).toContain(
-      'path: .runtime/vendor/stickman-runtime/${{ matrix.platform }}-${{ matrix.arch }}'
-    );
-    expect(releaseWorkflow).toContain(
-      "key: stickman-browser-${{ runner.os }}-${{ matrix.arch }}-${{ hashFiles('apps/desktop/scripts/prepare-stickman-runtime.mjs') }}"
-    );
+    // BINDER Media Studio: the default release never builds the optional
+    // Remotion component, so no stickman browser cache is restored.
+    expect(releaseWorkflow).not.toContain('.runtime/vendor/stickman-runtime');
+    expect(releaseWorkflow).not.toContain('stickman-browser-');
   });
 
   it('uploads compressed release archives without recompressing them', () => {

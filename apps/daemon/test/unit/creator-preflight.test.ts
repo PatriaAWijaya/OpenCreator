@@ -219,6 +219,22 @@ describe('creator preflight', () => {
     expect(result.warning).toContainEqual(expect.objectContaining({ id: 'stickman-runtime', message: expect.stringContaining('prepared on demand') }));
   });
 
+  it('blocks stickman jobs at the first stage when no user-licensed Remotion component is configured', async () => {
+    root = await mkdtemp(join(tmpdir(), 'creator-preflight-remotion-absent-'));
+    const stage = createStickmanVideoTemplate().stages[0]!;
+    const result = await createCreatorPreflight({
+      configStore: { read: async () => createDefaultCreatorServicesConfig() },
+      readCapabilities: () => createKrillinCreatorServicesCapabilities('darwin', 'arm64'),
+      resourceRoot: root, jobsRoot: join(root, 'jobs'),
+      executorIds: [stage.executor]
+    }).check(fakeJob('stickman-video', {}), stage);
+    expect(result.canStart).toBe(false);
+    expect(result.blocked).toContainEqual(expect.objectContaining({
+      id: 'stickman-runtime',
+      message: expect.stringContaining('requires your own Remotion license')
+    }));
+  });
+
   it('prepares preview from the saved Bilibili source without translation or Whisper credentials', async () => {
     root = await mkdtemp(join(tmpdir(), 'creator-preflight-'));
     const config = createDefaultCreatorServicesConfig();

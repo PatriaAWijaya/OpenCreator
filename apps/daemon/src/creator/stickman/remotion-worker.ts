@@ -4,6 +4,26 @@ import { createServer, type IncomingMessage, type ServerResponse } from 'node:ht
 import { extname, isAbsolute, relative, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
+// Structural shape of the user-supplied rendering component, written
+// locally so the default build carries no Remotion types or code.
+type StickmanRendererModule = {
+  selectComposition(input: {
+    serveUrl: string;
+    id: string;
+    inputProps: unknown;
+    browserExecutable: string;
+  }): Promise<Record<string, unknown>>;
+  renderMedia(input: {
+    composition: Record<string, unknown>;
+    serveUrl: string;
+    codec: string;
+    outputLocation: string;
+    inputProps: unknown;
+    browserExecutable: string;
+    concurrency: number;
+  }): Promise<unknown>;
+};
+
 type WorkerRequest = {
   timelinePath: string;
   outputPath: string;
@@ -30,7 +50,13 @@ async function main(): Promise<void> {
     assertInside(workdir, resultPath, 'result');
     assertInside(runtimeRoot, request.bundlePath, 'bundle');
     assertInside(runtimeRoot, request.browserExecutable, 'browser');
-    if (request.rendererEntry) assertInside(runtimeRoot, request.rendererEntry, 'renderer');
+    // BINDER Media Studio: Remotion is an optional component supplied by
+    // the user under their own license. It is never resolved from the
+    // bundled dependency tree.
+    if (!request.rendererEntry) {
+      throw new Error('stickman_remotion_component_unavailable_requires_own_license');
+    }
+    assertInside(runtimeRoot, request.rendererEntry, 'renderer');
     if (!existsSync(resolve(request.bundlePath)) || !statSync(resolve(request.bundlePath)).isDirectory()) {
       throw new Error('stickman_worker_bundle_missing');
     }
@@ -61,7 +87,7 @@ async function main(): Promise<void> {
           audioPath: `${assetServer.url}/media/${index}/audio${extname(shot.audioPath!)}`
         }))
       };
-      const renderer = await import(request.rendererEntry ? pathToFileURL(request.rendererEntry).href : '@remotion/renderer') as typeof import('@remotion/renderer');
+      const renderer = await import(pathToFileURL(request.rendererEntry).href) as StickmanRendererModule;
       const composition = await renderer.selectComposition({
         serveUrl: assetServer.url,
         id: timeline.ratio === '9:16' ? 'StickmanPortrait' : 'StickmanLandscape',

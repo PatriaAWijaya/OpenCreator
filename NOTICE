@@ -12,3 +12,6 @@ BINDER Media Studio comments. The official OpenCreator account
 service, credits, and billing are disabled in this build. OpenCreator
 and KrillinAI names are trademarks of their owners and are used here
 only to state origin.
+
+The default package does not include Remotion, mediabunny, or
+rvfc-polyfill. See THIRD_PARTY_NOTICES.md.

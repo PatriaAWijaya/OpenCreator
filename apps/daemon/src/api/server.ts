@@ -885,22 +885,21 @@ export async function buildServer(input: BuildServerInput) {
     configStore: creatorServicesConfigStore,
     codexNative: codexImageRuntime
   });
-  const packagedRemotionReleasePath = resolve(
-    dirname(fileURLToPath(import.meta.url)),
-    '../../runtime/remotion-component.json'
-  );
   const stickmanRuntimeRoot = process.env.OPENCREATOR_STICKMAN_RUNTIME_ROOT
     ?? join(dataDir, 'creator-runtime', 'stickman');
-  const developmentRemotionReleasePath = resolve(dirname(fileURLToPath(import.meta.url)), '../../../desktop/.pack/components/remotion-component.json');
-  const remotionReleasePath = process.env.OPENCREATOR_REMOTION_COMPONENT_MANIFEST
-    ?? (existsSync(packagedRemotionReleasePath) ? packagedRemotionReleasePath : developmentRemotionReleasePath);
-  const remotionComponent = createRemotionComponentManager({
-    root: stickmanRuntimeRoot,
-    releasePath: remotionReleasePath,
-    archivePath: process.env.OPENCREATOR_REMOTION_COMPONENT_ARCHIVE,
-    developmentArchiveRoot: !existsSync(packagedRemotionReleasePath) && process.env.OPENCREATOR_RUNTIME_CHANNEL === 'development' ? dirname(remotionReleasePath) : undefined,
-    readProxy: async () => (await creatorServicesConfigStore.read()).proxy.trim()
-  });
+  // BINDER Media Studio: Remotion is not bundled, hosted, or downloaded
+  // by the default package. The optional stickman rendering component
+  // only exists when the user supplies a manifest for a component they
+  // built under their own Remotion license.
+  const remotionReleasePath = process.env.OPENCREATOR_REMOTION_COMPONENT_MANIFEST;
+  const remotionComponent = remotionReleasePath === undefined
+    ? undefined
+    : createRemotionComponentManager({
+        root: stickmanRuntimeRoot,
+        releasePath: remotionReleasePath,
+        archivePath: process.env.OPENCREATOR_REMOTION_COMPONENT_ARCHIVE,
+        readProxy: async () => (await creatorServicesConfigStore.read()).proxy.trim()
+      });
   const packagedStickmanAssetsRoot = process.env.OPENCREATOR_STICKMAN_ASSETS_ROOT
     ?? resolve(dirname(fileURLToPath(import.meta.url)), '../../runtime/stickman-assets');
   const packagedStickmanCatalog = join(packagedStickmanAssetsRoot, 'visual-assets', 'catalog.json');
@@ -1071,7 +1070,9 @@ export async function buildServer(input: BuildServerInput) {
       creatorExecutors.push(createStickmanRemotionExecutor({
         ffprobePath: creatorFfprobePath,
         runtimeRoot: stickmanRuntimeRoot,
-        ensureRuntime: stage => remotionComponent.ensure(stage)
+        ensureRuntime: stage => remotionComponent === undefined
+          ? Promise.reject(new Error('stickman_remotion_component_unavailable_requires_own_license'))
+          : remotionComponent.ensure(stage)
       }));
       if (creatorFfmpegPath) {
         creatorExecutors.push(createStickmanMediaValidationExecutor({
@@ -1743,6 +1744,7 @@ export async function buildServer(input: BuildServerInput) {
   await registerCreatorRuntimeRoutes(server, creatorYtDlpUpdateManager, {
     loader: krillinDependencyLoader,
     remotion: remotionComponent,
+    remotionRoot: stickmanRuntimeRoot,
     readConfig: () => creatorServicesConfigStore.read()
   });
   await registerImageGenerationRoutes(server, imageGenerationService);

@@ -81,7 +81,7 @@ export function RuntimeManagedComponents({ controller, componentId, onReturn }: 
       const labels = {
         not_installed: localize('尚未安装', 'Not installed'), partial: localize('模型尚未就绪', 'Model not ready'),
         downloading: localize('正在下载', 'Downloading'), verifying: localize('正在校验', 'Verifying'), extracting: localize('正在解压安装', 'Extracting'),
-        ready: localize('已就绪', 'Ready', 'Redo'), failed: localize('失败', 'Failed', 'Misslyckades'), unsupported: rendering ? localize('暂无兼容组件包', 'Compatible component package unavailable', 'Inget kompatibelt komponentpaket är tillgängligt') : localize('当前平台不支持受控安装', 'Managed installation unavailable on this platform')
+        ready: localize('已就绪', 'Ready', 'Redo'), failed: localize('失败', 'Failed', 'Misslyckades'), unsupported: rendering ? localize('本安装包未包含，需要自己的 Remotion 许可证', 'Not included in this package. Requires your own Remotion license', 'Ingår inte i detta paket. Kräver din egen Remotion-licens') : localize('当前平台不支持受控安装', 'Managed installation unavailable on this platform')
       };
       return <article key={component.id} id={`component-${component.id}`} className="runtime-component-item local-component-item runtime-component-row" data-highlight={component.id === componentId || undefined}>
         <div className="runtime-component-heading">
@@ -93,7 +93,7 @@ export function RuntimeManagedComponents({ controller, componentId, onReturn }: 
                 {statusKind === 'update' ? localize('有可用更新', 'Update available', 'Uppdatering tillgänglig') : labels[component.state]}</span>
               {selected ? <span>{localize('当前使用', 'Selected')}</span> : null}
             </div>
-            <p>{rendering ? localize('用于火柴人动画本地渲染。', 'Local rendering for stickman animations.', 'Lokal rendering av streckgubbsanimationer.') : localize('用于本地语音转录，仅在实际需要转录时使用。', 'Used for local speech transcription only when transcription is needed.')}</p>
+            <p>{rendering ? localize('可选组件，本安装包不包含。用于火柴人动画本地渲染，需要你自己的 Remotion 许可证。', 'Optional component, not included in this package. Local rendering for stickman animations under your own Remotion license.', 'Valfri komponent som inte ingår i detta paket. Lokal rendering av streckgubbsanimationer med din egen Remotion-licens.') : localize('用于本地语音转录，仅在实际需要转录时使用。', 'Used for local speech transcription only when transcription is needed.')}</p>
           </div>
         </div>
         <dl className="runtime-component-details">
@@ -116,7 +116,7 @@ export function RuntimeManagedComponents({ controller, componentId, onReturn }: 
         <details className="local-component-details">
           <summary><ChevronDown size={15} aria-hidden="true" />{localize('组件详情', 'Component details')}</summary>
           <div className="runtime-component-notes">
-            {rendering ? <p>{localize('用于火柴人动画本地渲染，仅在执行渲染时按需下载，也可提前安装。不影响脚本、角色预览和图片生成。', 'Used for local stickman animation rendering. Downloads only when rendering is requested, or can be installed in advance. Scripts, character previews, and image generation remain available.', 'Används för lokal rendering av streckgubbsanimationer. Laddas ned när rendering begärs eller kan installeras i förväg. Manus, förhandsvisning av figurer och bildgenerering är fortfarande tillgängliga.')}</p> : null}
+            {rendering ? <p>{localize('本安装包不包含、不托管、也不下载 Remotion。持有自己的 Remotion 许可证时，可自行提供组件后启用火柴人渲染。', 'This package does not include, host, or download Remotion. With your own Remotion license you can supply the component yourself to enable stickman rendering.', 'Detta paket inkluderar, värdar eller laddar inte ned Remotion. Med din egen Remotion-licens kan du själv tillhandahålla komponenten för att aktivera rendering av streckgubbsanimationer.')}</p> : null}
             {!busy && canDownload && current ? <p>{localize('当前组件无需更新；检查更新不会重新下载组件。', 'No component update is needed. Checking for updates will not download components again.', 'Ingen komponentuppdatering behövs. Att söka efter uppdateringar laddar inte ned komponenter igen.')}</p> : null}
           </div>
           <dl className="runtime-component-details">

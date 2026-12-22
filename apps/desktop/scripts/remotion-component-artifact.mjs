@@ -68,7 +68,11 @@ export function createRemotionComponentArtifact({ runtimeRoot, outputRoot, versi
     version: 1, id: 'remotion', componentVersion: version,
     remotionVersion: manifest.remotionVersion, chromiumVersion: manifest.chromiumVersion,
     platform, arch, fileName,
-    archiveUrl: `https://github.com/krillinai/OpenCreator/releases/download/v${version}/${fileName}`,
+    // BINDER Media Studio does not host this optional component. The
+    // builder supplies their own archive location under their own
+    // Remotion license, or a local archive path at runtime.
+    archiveUrl: process.env.OPENCREATOR_REMOTION_COMPONENT_ARCHIVE_URL
+      ?? `https://example.invalid/remotion-component/${fileName}`,
     archiveSha256: hashFile(archive), manifestSha256: hashFile(join(runtimeRoot, 'manifest.json')),
     bytes: statSync(archive).size
   };

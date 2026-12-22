@@ -35,10 +35,10 @@ describe('local transcription component management', () => {
     controller.componentsStatus!.components = [{ ...componentFixture(), id: 'remotion', name: 'Remotion', model: null, models: [], supportedVersion: '4.0.473' }];
     render(<LanguageProvider><LocalTranscriptionComponents controller={controller} componentId="remotion" /></LanguageProvider>);
     expect(screen.getByRole('heading', { name: 'Remotion' })).toBeVisible();
-    expect(screen.getByText('用于火柴人动画本地渲染。')).toBeVisible();
-    expect(screen.getByText(/仅在执行渲染时按需下载/)).not.toBeVisible();
+    expect(screen.getByText(/可选组件，本安装包不包含/)).toBeVisible();
+    expect(screen.getByText(/不包含、不托管、也不下载 Remotion/)).not.toBeVisible();
     fireEvent.click(screen.getByText('组件详情'));
-    expect(screen.getByText(/仅在执行渲染时按需下载/)).toBeVisible();
+    expect(screen.getByText(/不包含、不托管、也不下载 Remotion/)).toBeVisible();
     expect(screen.queryByText('当前模型')).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: '调整转录设置' })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: '下载组件' }));

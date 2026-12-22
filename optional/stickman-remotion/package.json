@@ -9,7 +9,7 @@
     "test": "vitest run --passWithNoTests"
   },
   "dependencies": {
-    "@opencreator/protocol": "workspace:*",
+    "@opencreator/protocol": "file:../../packages/protocol",
     "react": "18.3.1",
     "react-dom": "18.3.1",
     "remotion": "4.0.473"
@@ -18,6 +18,9 @@
     "@types/react": "18.3.18",
     "@types/react-dom": "18.3.5",
     "typescript": "5.7.3",
-    "vitest": "3.2.7"
-  }
+    "vitest": "3.2.7",
+    "@remotion/bundler": "4.0.473",
+    "@remotion/renderer": "4.0.473"
+  },
+  "description": "Optional stickman composition. Not part of the default BINDER Media Studio build or distribution. Requires your own Remotion license."
 }

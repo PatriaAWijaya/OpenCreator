@@ -651,23 +651,32 @@ function assertCodexRuntime() {
 }
 
 function assertStickmanRuntime() {
+  if (existsSync(stickmanRuntimeDir) || existsSync(join(daemonDir, 'node_modules', '@remotion')) || existsSync(join(daemonDir, 'node_modules', 'remotion')) || existsSync(join(daemonDir, 'node_modules', 'mediabunny')) || existsSync(join(daemonDir, 'node_modules', 'rvfc-polyfill'))) throw new Error('Optional Remotion rendering resources must not be embedded in the App');
+  const sourceAssets = hashStickmanDirectory(join(desktopDir, '.pack', 'stickman-assets'));
+  const packagedAssets = hashStickmanDirectory(join(daemonDir, 'runtime', 'stickman-assets'));
+  if (sourceAssets.hash !== packagedAssets.hash || sourceAssets.fileCount !== packagedAssets.fileCount) throw new Error('Packaged Stickman assets differ from this build');
+  // BINDER Media Studio: the default package ships no Remotion
+  // descriptor or component archive. Only an explicit opt-in build
+  // under the builder's own Remotion license may produce them.
+  const includeRemotionComponent = process.env.OPENCREATOR_INCLUDE_REMOTION_COMPONENT === '1';
+  const descriptorPath = join(desktopDir, '.pack', 'components', 'remotion-component.json');
+  const packagedDescriptorPath = join(daemonDir, 'runtime', 'remotion-component.json');
+  if (!includeRemotionComponent) {
+    if (existsSync(descriptorPath) || existsSync(packagedDescriptorPath)) throw new Error('Default package must not ship a Remotion component descriptor');
+    if (manifest.remotionComponent !== null && manifest.remotionComponent !== undefined) throw new Error('Default build manifest must not bind a Remotion component');
+    return;
+  }
   const sourceManifest = verifyStickmanRuntime(
     sourceStickmanRuntimeDir,
     targetPlatform,
     targetArch
   );
   const source = hashStickmanDirectory(sourceStickmanRuntimeDir);
-  if (existsSync(stickmanRuntimeDir) || existsSync(join(daemonDir, 'node_modules', '@remotion')) || existsSync(join(daemonDir, 'node_modules', 'remotion'))) throw new Error('Optional Remotion rendering resources must not be embedded in the App');
-  const descriptorPath = join(desktopDir, '.pack', 'components', 'remotion-component.json');
-  const packagedDescriptorPath = join(daemonDir, 'runtime', 'remotion-component.json');
   if (hashStickmanFile(descriptorPath) !== hashStickmanFile(packagedDescriptorPath)) throw new Error('Packaged Remotion component descriptor differs from this build');
   const descriptor = JSON.parse(readFileSync(descriptorPath, 'utf8'));
   if (JSON.stringify(manifest.remotionComponent) !== JSON.stringify(descriptor)) throw new Error('Desktop build manifest is not bound to the Remotion component');
   const archivePath = join(desktopDir, '.pack', 'components', descriptor.fileName);
   if (hashStickmanFile(archivePath) !== descriptor.archiveSha256 || statSync(archivePath).size !== descriptor.bytes || hashStickmanFile(join(sourceStickmanRuntimeDir, 'manifest.json')) !== descriptor.manifestSha256) throw new Error('Remotion component archive failed its release checksum');
-  const sourceAssets = hashStickmanDirectory(join(desktopDir, '.pack', 'stickman-assets'));
-  const packagedAssets = hashStickmanDirectory(join(daemonDir, 'runtime', 'stickman-assets'));
-  if (sourceAssets.hash !== packagedAssets.hash || sourceAssets.fileCount !== packagedAssets.fileCount) throw new Error('Packaged Stickman assets differ from this build');
   if (typeof manifest.packageRoot !== 'string') return;
   verifyStickmanBuildBinding(
     manifest,

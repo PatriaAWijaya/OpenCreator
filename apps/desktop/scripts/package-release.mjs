@@ -1,5 +1,6 @@
 import {
   appendFileSync,
+  cpSync,
   existsSync,
   mkdirSync,
   readFileSync,
@@ -78,6 +79,10 @@ mkdirSync(releaseDir, { recursive: true });
 mkdirSync(cacheDir, { recursive: true });
 mkdirSync(resolve(desktopDir, '.pack'), { recursive: true });
 const officialBuild = process.env.OPENCREATOR_DESKTOP_OFFICIAL_BUILD === '1';
+// BINDER Media Studio: the default package never builds, bundles, or
+// ships the optional Remotion component. Only a build covered by the
+// builder's own Remotion license may opt in explicitly.
+const includeRemotionComponent = process.env.OPENCREATOR_INCLUDE_REMOTION_COMPONENT === '1';
 writeFileSync(
   resolve(desktopDir, '.pack', 'desktop-build-profile.json'),
   `${JSON.stringify({ officialBuild }, null, 2)}\n`
@@ -124,13 +129,17 @@ const {
 });
 const packageWithSigningEnvironment = async builderEnv => {
   const packageStartedAt = Date.now();
-  await runStage('构建独立 Remotion 组件与轻量角色资源', process.execPath, [
-    resolve(scriptDir, 'prepare-stickman-runtime.mjs')
-  ], { cwd: rootDir, env: builderEnv, timeoutMs: 25 * 60_000 });
+  if (includeRemotionComponent) {
+    await runStage('构建独立 Remotion 组件与轻量角色资源', process.execPath, [
+      resolve(scriptDir, 'prepare-stickman-runtime.mjs')
+    ], { cwd: rootDir, env: builderEnv, timeoutMs: 25 * 60_000 });
+  } else {
+    prepareStickmanAssetsOnly();
+  }
   // Remotion is distributed separately; its notarization does not modify the App.
   await runParallelStages([
     async () => {
-      if (macSigning.mode !== 'developer-id' || mode !== 'release') return;
+      if (!includeRemotionComponent || macSigning.mode !== 'developer-id' || mode !== 'release') return;
       const componentNotaryArchive = resolve(desktopDir, '.pack', 'remotion-notarization.zip');
       try {
         await runStage('准备 Remotion 组件公证', 'ditto', ['-c', '-k', '--keepParent', resolve(desktopDir, '.pack', 'stickman-runtime'), componentNotaryArchive], { cwd: rootDir, env: builderEnv });
@@ -151,8 +160,12 @@ const packageWithSigningEnvironment = async builderEnv => {
 
   const packageRoot = findFreshPackageRoot(candidates);
   const artifacts = findFreshArtifacts(packageStartedAt, mode, platform);
-  const remotionComponent = JSON.parse(readFileSync(resolve(desktopDir, '.pack', 'components', 'remotion-component.json'), 'utf8'));
-  const componentArchive = resolve(desktopDir, '.pack', 'components', remotionComponent.fileName);
+  const remotionComponent = includeRemotionComponent
+    ? JSON.parse(readFileSync(resolve(desktopDir, '.pack', 'components', 'remotion-component.json'), 'utf8'))
+    : null;
+  const componentArchive = remotionComponent === null
+    ? null
+    : resolve(desktopDir, '.pack', 'components', remotionComponent.fileName);
   if (macSigning.mode === 'developer-id' && mode === 'release') {
     await finalizeMacReleaseArtifacts(
       artifacts.filter(path => path.endsWith('.dmg')),
@@ -175,15 +188,15 @@ const packageWithSigningEnvironment = async builderEnv => {
     resolve(desktopDir, '.pack/creator-runtime/krillinai'), platform, arch
   );
   const stickmanRuntimeRoot = resolve(desktopDir, '.pack', 'stickman-runtime');
-  const stickmanRuntimeManifest = verifyStickmanRuntime(
-    stickmanRuntimeRoot,
-    platform,
-    arch
-  );
-  const stickmanRuntime = hashStickmanDirectory(stickmanRuntimeRoot);
-  const stickmanRuntimeManifestSha256 = hashStickmanFile(
-    resolve(stickmanRuntimeRoot, 'manifest.json')
-  );
+  const stickmanRuntimeManifest = includeRemotionComponent
+    ? verifyStickmanRuntime(stickmanRuntimeRoot, platform, arch)
+    : null;
+  const stickmanRuntime = includeRemotionComponent
+    ? hashStickmanDirectory(stickmanRuntimeRoot)
+    : null;
+  const stickmanRuntimeManifestSha256 = includeRemotionComponent
+    ? hashStickmanFile(resolve(stickmanRuntimeRoot, 'manifest.json'))
+    : null;
   const creatorSubtitleFontSourceManifest = JSON.parse(readFileSync(
     resolve(rootDir, 'assets', 'creator-subtitle-fonts', 'manifest.json'),
     'utf8'
@@ -245,11 +258,11 @@ const packageWithSigningEnvironment = async builderEnv => {
     webFileCount: webBuild.fileCount,
     creatorAgentRuntimeHash: creatorAgentRuntime.hash,
     creatorAgentRuntimeFileCount: creatorAgentRuntime.fileCount,
-    stickmanRuntimeHash: stickmanRuntime.hash,
-    stickmanRuntimeFileCount: stickmanRuntime.fileCount,
+    stickmanRuntimeHash: stickmanRuntime?.hash ?? null,
+    stickmanRuntimeFileCount: stickmanRuntime?.fileCount ?? null,
     stickmanRuntimeManifestSha256,
-    remotionVersion: stickmanRuntimeManifest.remotionVersion,
-    chromiumVersion: stickmanRuntimeManifest.chromiumVersion,
+    remotionVersion: stickmanRuntimeManifest?.remotionVersion ?? null,
+    chromiumVersion: stickmanRuntimeManifest?.chromiumVersion ?? null,
     remotionComponent,
     creatorPresetCatalogHash: creatorPresetManifest.catalogHash,
     creatorPresetAssetSetHash: creatorPresetManifest.assetSetHash,
@@ -276,7 +289,7 @@ const packageWithSigningEnvironment = async builderEnv => {
     ytDlpPythonVersion: creatorRuntimeManifest.ytDlp?.pythonVersion,
     macSigningMode: macSigning.mode,
     appleTeamId: macSigning.teamId ?? null,
-    artifacts: [...artifacts, componentArchive].map(path => ({
+    artifacts: [...artifacts, ...(componentArchive === null ? [] : [componentArchive])].map(path => ({
       path,
       relativePath: relative(rootDir, path),
       bytes: statSync(path).size,
@@ -329,6 +342,26 @@ if (macSigning.mode === 'developer-id') {
   await withMacSigningKeychain(builderEnv, packageWithSigningEnvironment);
 } else {
   await packageWithSigningEnvironment(builderEnv);
+}
+
+function prepareStickmanAssetsOnly() {
+  // Lightweight character and visual assets only. No Remotion bundle,
+  // renderer, browser, component archive, or descriptor is produced.
+  const assetsRoot = resolve(desktopDir, '.pack', 'stickman-assets');
+  rmSync(assetsRoot, { recursive: true, force: true });
+  mkdirSync(assetsRoot, { recursive: true });
+  cpSync(
+    resolve(rootDir, 'apps', 'web', 'public', 'dashboard', 'characters'),
+    resolve(assetsRoot, 'characters'),
+    { recursive: true }
+  );
+  cpSync(
+    resolve(rootDir, 'resources', 'stickman', 'visual-assets'),
+    resolve(assetsRoot, 'visual-assets'),
+    { recursive: true }
+  );
+  rmSync(resolve(desktopDir, '.pack', 'components'), { recursive: true, force: true });
+  rmSync(resolve(desktopDir, '.pack', 'stickman-runtime'), { recursive: true, force: true });
 }
 
 function parseMode(args) {

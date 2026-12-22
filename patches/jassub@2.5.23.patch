@@ -1,3 +1,14 @@
+diff --git a/dist/jassub.js b/dist/jassub.js
+--- a/dist/jassub.js
++++ b/dist/jassub.js
+@@ -1,4 +1,6 @@
+-import 'rvfc-polyfill';
++// BINDER Media Studio: rvfc-polyfill (GPL-3.0) is not bundled. The host
++// provides native requestVideoFrameCallback (Chromium/Electron) or the
++// independent fallback in apps/web subtitle-renderer.
+ import { proxy, releaseProxy, transfer } from 'abslink';
+ import { wrap } from 'abslink/w3c';
+ import { Debug } from "./debug.js";
 diff --git a/dist/worker/renderers/2d-renderer.js b/dist/worker/renderers/2d-renderer.js
 index f9847300caede866155a177bb1e122430a4ef1ab..b341dd619d156f756ee9b4bf2d73e856391ac3ad 100644
 --- a/dist/worker/renderers/2d-renderer.js
