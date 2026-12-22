@@ -473,6 +473,7 @@ test('本地字幕导入在 Browser/Desktop Bridge 下保持相同命令和界�
       const action = (await request).postDataJSON();
       await expect(group.getByText(/本地导入 · local.srt/)).toBeVisible();
       await expect(page.getByRole('combobox', { name: '源语言', exact: true })).toBeVisible();
+      await page.keyboard.press('Escape');
       await expect(page.getByRole('form', { name: '视频翻译' }).getByRole('button', { name: '开始翻译' })).toBeVisible();
       const stored = await runtime.api<{ job: { artifacts: Array<{ kind: string; metadata: unknown }> } }>('GET', `/creator/jobs/${created.job.id}`);
       results.push({ text: await group.innerText(), box: await group.boundingBox(), input: action.input, artifacts: stored.job.artifacts.map(a => ({ kind: a.kind, metadata: a.metadata })) });
@@ -965,10 +966,13 @@ test('生成历史分类在 Browser/Desktop 下保持单行', async ({
       for (const label of labels) {
         await expect(types.getByRole('button', { name: label, exact: true })).toBeVisible();
       }
-      const positions = await types.getByRole('button').evaluateAll(elements => elements.map(element => {
-        const rect = element.getBoundingClientRect();
-        return { top: Math.round(rect.top), left: Math.round(rect.left) };
-      }));
+      const positions = await types.getByRole('button').evaluateAll(elements => {
+        const first = elements[0]!.getBoundingClientRect();
+        return elements.map(element => {
+          const rect = element.getBoundingClientRect();
+          return { top: Math.round(rect.top - first.top), left: Math.round(rect.left - first.left) };
+        });
+      });
       expect(new Set(positions.map(position => position.top)).size).toBe(1);
       expect(positions.every((position, index) => index === 0 || position.left > positions[index - 1]!.left)).toBe(true);
       const styles = await page.evaluate(() => {
@@ -1367,8 +1371,9 @@ test('视频下载在 Browser/Desktop Bridge 下保持相同界面、请求和�
       const sources = page.getByRole('list', { name: '视频链接列表' });
       await expect(sources.getByRole('listitem')).toHaveCount(1);
       await expect(sources).toContainText('youtube.com · OpenCreatorParity');
-      const panel = page.getByRole('complementary', { name: 'OpenCreator' });
+      const panel = page.getByRole('region', { name: '视频下载结果' });
       await expect(panel).toBeVisible();
+      await expect(panel).toContainText('1080p');
       await expect(page.getByText('正在加载链接列表')).toHaveCount(0);
 
       const boxes: Record<
@@ -2259,7 +2264,7 @@ test('工作台模块新建 Creator Job，刷新和最近项目精确恢复历�
 
   const mobileAgentTab = page.getByRole('tab', { name: 'Agent', exact: true });
   if (await mobileAgentTab.isVisible()) await mobileAgentTab.click();
-  await expect(page.getByRole('complementary', { name: 'OpenCreator' }))
+  await expect(page.getByRole('region', { name: '视频下载结果' }))
     .toContainText('YouTube');
   if (await mobileAgentTab.isVisible()) await page.getByRole('tab', { name: '创作', exact: true }).click();
   await expect.poll(async () => {
@@ -2277,7 +2282,8 @@ test('工作台模块新建 Creator Job，刷新和最近项目精确恢复历�
   expect(runtime.readInvocationCount()).toBe(0);
 
   await page.getByRole('button', { name: '添加链接', exact: true }).click();
-  await input.fill('https://www.youtube.com/watch?v=OpenCreatorChild');
+  await page.getByRole('textbox', { name: '视频链接', exact: true })
+    .fill('https://www.youtube.com/watch?v=OpenCreatorChild');
   await page.getByRole('button', { name: '获取', exact: true }).click();
   await expect(page.getByRole('list', { name: '视频链接列表' }).getByRole('listitem')).toHaveCount(2);
   const children = await runtime.api<{ jobs: Array<{ state: Record<string, unknown> }> }>(

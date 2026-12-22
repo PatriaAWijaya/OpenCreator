@@ -1,10 +1,13 @@
 import type { GatewayAccountState } from '@opencreator/protocol';
 import { X } from 'lucide-react';
-import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { createContext, lazy, Suspense, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { useLocalizedCopy } from '../../i18n/useLocalizedCopy.js';
 import type { GatewayAccountSettingsService } from '../../services/gateway-account-service.js';
-import { GatewayAccountSettingsView } from '../settings/GatewayAccountSettingsView.js';
+const GatewayAccountSettingsView = lazy(async () => {
+  const module = await import('../settings/GatewayAccountSettingsView.js');
+  return { default: module.GatewayAccountSettingsView };
+});
 import './DashboardGenerationAccess.css';
 
 const GenerationAccessContext = createContext<(localService?: boolean) => boolean>(() => true);
@@ -79,6 +82,7 @@ export default function DashboardGenerationAccess(props: {
                 ? l('当前使用本地模型服务。登录并连接 OpenCreator 官方模型后即可继续创作。', 'You are using local model services. Sign in and connect to OpenCreator official models to continue creating.')
                 : l('登录 OpenCreator 后，即可使用官方模型开始创作。', 'Sign in to OpenCreator to start creating with official models.')}</p>
             </header>
+            <Suspense fallback={null}>
             <GatewayAccountSettingsView
               variant="login"
               service={props.gatewayAccountService ?? null}
@@ -86,6 +90,7 @@ export default function DashboardGenerationAccess(props: {
               openExternal={props.openExternal}
               onStateChange={props.onGatewayStateChange}
             />
+            </Suspense>
             {closeError ? <p role="alert">{closeError}</p> : null}
           </section>
         </div>,
