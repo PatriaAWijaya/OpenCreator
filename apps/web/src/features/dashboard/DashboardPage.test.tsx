@@ -895,8 +895,8 @@ describe('DashboardPage', () => {
     fireEvent.change(screen.getByRole('textbox', { name: '提示词' }), { target: { value: '海边城市' } });
     fireEvent.click(screen.getByRole('button', { name: '开始生成' }));
     await waitFor(() => expect(applyAction).toHaveBeenCalledWith(expect.any(String), expect.objectContaining({ action: 'run-stage' })));
-    expect(await screen.findByRole('button', { name: 'image' })).toHaveAttribute('aria-pressed', 'true');
-    expect(screen.getByRole('button', { name: 'All' })).toHaveAttribute('aria-pressed', 'false');
+    expect(await within(screen.getByRole('group', { name: '生成类型' })).findByRole('button', { name: '图像' })).toHaveAttribute('aria-pressed', 'true');
+    expect(within(screen.getByRole('group', { name: '生成类型' })).getByRole('button', { name: '全部' })).toHaveAttribute('aria-pressed', 'false');
     expect(screen.getByRole('textbox', { name: '继续创作' })).toBeVisible();
     expect(document.querySelector('.dashboard-generation-session-composer')).toBeInTheDocument();
     expect(screen.queryByRole('dialog', { name: '登录后继续创作' })).not.toBeInTheDocument();
@@ -1429,14 +1429,14 @@ describe('DashboardPage', () => {
     render(<RoutedDashboardPage service={service} initialWorkspace="video-translation" />);
 
     fireEvent.click(screen.getByRole('button', { name: '生成记录' }));
-    expect(screen.getByRole('button', { name: 'video' })).toHaveAttribute('aria-pressed', 'true');
-    fireEvent.click(screen.getByRole('button', { name: 'All' }));
+    expect(within(screen.getByRole('group', { name: '生成类型' })).getByRole('button', { name: '视频' })).toHaveAttribute('aria-pressed', 'true');
+    fireEvent.click(within(screen.getByRole('group', { name: '生成类型' })).getByRole('button', { name: '全部' }));
     fireEvent.click((await screen.findAllByRole('button', { name: '打开项目编辑区 · youtube.com' }))[0]!);
     expect(await screen.findByRole('heading', { name: '视频翻译', level: 2 })).toBeVisible();
 
     fireEvent.click(within(screen.getByRole('region', { name: '视频翻译项目产出' })).getByRole('button', { name: '返回' }));
     expect(await screen.findByRole('tab', { name: '生成记录' })).toHaveAttribute('aria-selected', 'true');
-    expect(screen.getByRole('button', { name: 'All' })).toHaveAttribute('aria-pressed', 'true');
+    expect(within(screen.getByRole('group', { name: '生成类型' })).getByRole('button', { name: '全部' })).toHaveAttribute('aria-pressed', 'true');
     expect(screen.getAllByText('youtube.com').length).toBeGreaterThan(0);
     expect(screen.queryByRole('form', { name: '视频翻译' })).not.toBeInTheDocument();
   });
@@ -1467,13 +1467,13 @@ describe('DashboardPage', () => {
     render(<RoutedDashboardPage service={service} initialWorkspace="video-translation" />);
 
     fireEvent.click(screen.getByRole('button', { name: '生成记录' }));
-    expect(screen.getByRole('button', { name: 'video' })).toHaveAttribute('aria-pressed', 'true');
+    expect(within(screen.getByRole('group', { name: '生成类型' })).getByRole('button', { name: '视频' })).toHaveAttribute('aria-pressed', 'true');
     fireEvent.click(await screen.findByRole('button', { name: '打开项目编辑区 · Download project' }));
     expect(await screen.findByRole('heading', { name: '视频下载' })).toBeVisible();
 
     fireEvent.click(screen.getByRole('button', { name: '返回' }));
     expect(await screen.findByRole('tab', { name: '生成记录' })).toHaveAttribute('aria-selected', 'true');
-    expect(screen.getByRole('button', { name: 'video' })).toHaveAttribute('aria-pressed', 'true');
+    expect(within(screen.getByRole('group', { name: '生成类型' })).getByRole('button', { name: '视频' })).toHaveAttribute('aria-pressed', 'true');
     expect(screen.getByText('Download project')).toBeVisible();
     expect(screen.getAllByText('youtube.com').length).toBeGreaterThan(0);
     fireEvent.click(screen.getByRole('tab', { name: '创作' }));
@@ -1495,7 +1495,7 @@ describe('DashboardPage', () => {
     render(<RoutedDashboardPage service={service} initialWorkspace="image-generation" />);
 
     fireEvent.click(screen.getByRole('button', { name: '生成记录' }));
-    fireEvent.click(screen.getByRole('button', { name: 'video' }));
+    fireEvent.click(within(screen.getByRole('group', { name: '生成类型' })).getByRole('button', { name: '视频' }));
     fireEvent.click(await screen.findByRole('button', { name: '打开项目编辑区 · youtube.com' }));
 
     expect(screen.getByRole('heading', { name: '视频翻译', level: 2 })).toBeVisible();
@@ -1542,7 +1542,7 @@ describe('DashboardPage', () => {
     render(<RoutedDashboardPage service={service} />);
 
     fireEvent.click(screen.getByRole('button', { name: '生成记录' }));
-    expect(screen.getByRole('button', { name: 'All' })).toHaveAttribute('aria-pressed', 'true');
+    expect(within(screen.getByRole('group', { name: '生成类型' })).getByRole('button', { name: '全部' })).toHaveAttribute('aria-pressed', 'true');
     fireEvent.click(screen.getByRole('tab', { name: '创作' }));
 
     expect(await screen.findByRole('heading', { name: /好，创作者$/ })).toBeVisible();
@@ -1605,7 +1605,7 @@ describe('DashboardPage', () => {
       historyView={{ initialType: 'video', onBackCreation: vi.fn() }}
       onWorkspaceNavigate={onWorkspaceNavigate} />);
 
-    expect(await screen.findByRole('button', { name: 'video' })).toHaveAttribute('aria-pressed', 'true');
+    expect(await within(screen.getByRole('group', { name: '生成类型' })).findByRole('button', { name: '视频' })).toHaveAttribute('aria-pressed', 'true');
     fireEvent.click(screen.getByRole('button', { name: '展开创作对话框' }));
     fireEvent.click(await screen.findByRole('tab', { name: '视频转录' }));
     fireEvent.change(screen.getByRole('textbox', { name: '视频链接' }), {
@@ -1614,7 +1614,7 @@ describe('DashboardPage', () => {
     fireEvent.click(screen.getByRole('button', { name: '开始转录' }));
 
     await waitFor(() => expect(runningJob).toBeDefined());
-    await waitFor(() => expect(screen.getByRole('button', { name: 'video' })).toHaveAttribute('aria-pressed', 'true'));
+    await waitFor(() => expect(within(screen.getByRole('group', { name: '生成类型' })).getByRole('button', { name: '视频' })).toHaveAttribute('aria-pressed', 'true'));
     expect(await screen.findByRole('status', { name: /正在生成/ })).toHaveTextContent('36%');
     expect(screen.getByRole('tab', { name: '生成记录' })).toHaveAttribute('aria-selected', 'true');
     expect(onWorkspaceNavigate).not.toHaveBeenCalled();
@@ -1627,7 +1627,7 @@ describe('DashboardPage', () => {
       historyView={{ initialType: 'all', onBackCreation: vi.fn() }}
       onWorkspaceNavigate={onWorkspaceNavigate} />);
 
-    expect(await screen.findByRole('button', { name: 'All' })).toHaveAttribute('aria-pressed', 'true');
+    expect(await within(screen.getByRole('group', { name: '生成类型' })).findByRole('button', { name: '全部' })).toHaveAttribute('aria-pressed', 'true');
     fireEvent.click(screen.getByRole('button', { name: '展开创作对话框' }));
     fireEvent.click(await screen.findByRole('tab', { name: '视频翻译' }));
     fireEvent.change(screen.getByRole('textbox', { name: '视频链接' }), {
@@ -1635,7 +1635,7 @@ describe('DashboardPage', () => {
     });
     fireEvent.click(screen.getByRole('button', { name: '开始翻译' }));
 
-    await waitFor(() => expect(screen.getByRole('button', { name: 'video' })).toHaveAttribute('aria-pressed', 'true'));
+    await waitFor(() => expect(within(screen.getByRole('group', { name: '生成类型' })).getByRole('button', { name: '视频' })).toHaveAttribute('aria-pressed', 'true'));
     expect(await screen.findByText(/目标字幕-V1\.srt/)).toBeInTheDocument();
     expect(screen.getByRole('tab', { name: '生成记录' })).toHaveAttribute('aria-selected', 'true');
     expect(onWorkspaceNavigate).not.toHaveBeenCalled();
@@ -1879,7 +1879,7 @@ describe('DashboardPage', () => {
     fireEvent.click(screen.getByRole('button', { name: '生成' }));
     fireEvent.click(await screen.findByRole('button', { name: '展开创作对话框' }));
     expect(screen.getByRole('tab', { name: '生成记录' })).toHaveAttribute('aria-selected', 'true');
-    expect(screen.getByRole('button', { name: 'video' })).toHaveAttribute('aria-pressed', 'true');
+    expect(within(screen.getByRole('group', { name: '生成类型' })).getByRole('button', { name: '视频' })).toHaveAttribute('aria-pressed', 'true');
     await waitFor(() => expect(screen.getByRole('textbox', { name: '提示词' })).toHaveValue('镜头穿过未来城市'));
     expect(screen.getByRole('combobox', { name: '模型' })).toHaveValue('本地视频服务');
     await waitFor(async () => expect((await creatorService.getJob('creator_test_job_2')).job.state).toMatchObject({ provider: 'seedance', model: 'doubao-seedance-2-0-260128' }));
@@ -2199,7 +2199,7 @@ describe('DashboardPage', () => {
       action: 'run-stage', input: { stageId: 'probe' }
     })));
     expect(await screen.findByRole('textbox', { name: '继续创作' })).toHaveAttribute('placeholder', '粘贴一个公开视频链接…');
-    expect(screen.getByRole('button', { name: 'video' })).toHaveAttribute('aria-pressed', 'true');
+    expect(within(screen.getByRole('group', { name: '生成类型' })).getByRole('button', { name: '视频' })).toHaveAttribute('aria-pressed', 'true');
     expect(screen.queryByRole('form', { name: '视频下载' })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: '展开创作对话框' }));
     expect(await screen.findByRole('form', { name: '视频下载' })).toBeInTheDocument();

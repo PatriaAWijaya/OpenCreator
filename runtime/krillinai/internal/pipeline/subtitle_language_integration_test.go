@@ -51,7 +51,7 @@ func TestCatalogSourceTranslationIntegration(t *testing.T) {
 					http.Error(w, "invalid LLM request", http.StatusBadRequest)
 					return
 				}
-				_, payload, found := strings.Cut(request.Messages[1].Content, "输入 JSON：\n")
+				_, payload, found := strings.Cut(request.Messages[1].Content, "Input JSON:\n")
 				var input struct {
 					SourceLanguage string `json:"source_language"`
 					TargetLanguage string `json:"target_language"`

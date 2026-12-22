@@ -1505,6 +1505,7 @@ export function Composer(props: {
                     className="composer-menu-item"
                     type="button"
                     role="menuitemradio"
+                    aria-label={`${option.label} ${option.description}`}
                     aria-checked={selectedPermission === option.value}
                     disabled={permissionUpdating}
                     onClick={() => {
@@ -1622,6 +1623,7 @@ export function Composer(props: {
                       className="composer-menu-item"
                       type="button"
                       role="menuitemradio"
+                      aria-label={`${t('composer.model.unavailable', { model: selectedModel })} ${t('composer.model.notInCatalog')}`}
                       aria-checked="true"
                       disabled
                     >
@@ -1644,6 +1646,7 @@ export function Composer(props: {
                         className="composer-menu-item"
                         type="button"
                         role="menuitemradio"
+                        aria-label={`${option.displayName} ${modelOptionDescription(option, imageBlocked, t)}`}
                         aria-checked={resolvedSelectedModel?.model === option.model}
                         disabled={imageBlocked}
                         onClick={() => {
@@ -1672,6 +1675,7 @@ export function Composer(props: {
                     className="composer-menu-item"
                     type="button"
                     role="menuitemradio"
+                    aria-label={`${t('composer.reasoning.default')} ${t('composer.reasoning.followCodex')}`}
                     aria-checked={selectedReasoning === null || selectedReasoning === 'default'}
                     onClick={() => {
                       setSelectedReasoning(null);
@@ -1698,6 +1702,7 @@ export function Composer(props: {
                       className="composer-menu-item"
                       type="button"
                       role="menuitemradio"
+                      aria-label={`${reasoningEffortLabel(option.reasoningEffort, t)} ${reasoningEffortDescription(option.reasoningEffort, t)}`}
                       aria-checked={selectedReasoning === option.reasoningEffort}
                       onClick={() => {
                         setSelectedReasoning(option.reasoningEffort);

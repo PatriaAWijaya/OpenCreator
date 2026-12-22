@@ -151,18 +151,18 @@ describe('DashboardGenerationHistory', () => {
     expect(screen.getByText(/city\.mp4/)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: '当前工具' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: '全部历史' })).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'All' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: '全部' })).toHaveAttribute('aria-pressed', 'true');
     expect(await screen.findByRole('img', { name: 'product.png' })).toHaveAttribute('src', 'blob:generation-preview');
     fireEvent.click(screen.getByRole('button', { name: '打开项目编辑区 · 图像生成' }));
     expect(onOpenJob).toHaveBeenCalledWith(generationJobs()[0]);
 
-    fireEvent.click(screen.getByRole('button', { name: 'image' }));
+    fireEvent.click(screen.getByRole('button', { name: '图像' }));
     expect(screen.getByText(/product\.png/)).toBeInTheDocument();
     expect(screen.queryByText(/city\.mp4/)).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'video' }));
+    fireEvent.click(screen.getByRole('button', { name: '视频' }));
     expect(screen.queryByText(/product\.png/)).not.toBeInTheDocument();
     expect(screen.getByText(/city\.mp4/)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'All' }));
+    fireEvent.click(screen.getByRole('button', { name: '全部' }));
     fireEvent.click(screen.getByRole('button', { name: '下载 product.png' }));
     await waitFor(() => expect(openArtifact).toHaveBeenCalledWith('job_image', 'artifact_image'));
     expect(click).toHaveBeenCalledOnce();
@@ -195,7 +195,7 @@ describe('DashboardGenerationHistory', () => {
     expect(screen.queryByText('还没有生成记录')).not.toBeInTheDocument();
     const dates = [...document.querySelectorAll('.dashboard-generation-history-date > h2')].map(item => item.textContent);
     expect(dates).toEqual(['2026年11月7日', '2026年11月6日']);
-    fireEvent.click(screen.getByRole('button', { name: 'video' }));
+    fireEvent.click(screen.getByRole('button', { name: '视频' }));
     expect(document.querySelector('.dashboard-generation-running-card')).not.toBeInTheDocument();
   });
 
@@ -638,7 +638,7 @@ describe('DashboardGenerationHistory', () => {
     expect(document.querySelector('.dashboard-generation-history-date > h2')).toHaveTextContent('2026年11月10日');
     fireEvent.click(screen.getByRole('button', { name: '打开 Download project title' }));
     expect(onOpenJob).toHaveBeenCalledWith(downloadJob);
-    fireEvent.click(screen.getByRole('button', { name: 'image' }));
+    fireEvent.click(screen.getByRole('button', { name: '图像' }));
     expect(screen.queryByRole('link', { name: '待配置 Download project title' })).not.toBeInTheDocument();
   });
 
@@ -723,14 +723,14 @@ describe('DashboardGenerationHistory', () => {
       onOpenJob={vi.fn()}
     />);
 
-    fireEvent.click(await screen.findByRole('button', { name: 'text' }));
+    fireEvent.click(await screen.findByRole('button', { name: '文本' }));
     expect(screen.getByText(/script\.md/)).toBeInTheDocument();
     expect(screen.queryByText(/subtitle\.srt/)).not.toBeInTheDocument();
     expect(screen.queryByText(/voice\.mp3/)).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'video' }));
+    fireEvent.click(screen.getByRole('button', { name: '视频' }));
     expect(screen.getByText(/subtitle\.srt/)).toBeInTheDocument();
     expect(screen.queryByText(/script\.md/)).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'audio' }));
+    fireEvent.click(screen.getByRole('button', { name: '音频' }));
     expect(screen.queryByText(/script\.md/)).not.toBeInTheDocument();
     expect(screen.queryByText(/subtitle\.srt/)).not.toBeInTheDocument();
     expect(screen.getByText(/voice\.mp3/)).toBeInTheDocument();
@@ -766,9 +766,9 @@ describe('DashboardGenerationHistory', () => {
     fireEvent.click(card);
     expect(onOpenJob).toHaveBeenCalledOnce();
     expect(onOpenJob).toHaveBeenCalledWith(translation);
-    fireEvent.click(screen.getByRole('button', { name: 'text' }));
+    fireEvent.click(screen.getByRole('button', { name: '文本' }));
     expect(document.querySelectorAll('.dashboard-generation-result-card')).toHaveLength(0);
-    fireEvent.click(screen.getByRole('button', { name: 'All' }));
+    fireEvent.click(screen.getByRole('button', { name: '全部' }));
     expect(document.querySelectorAll('.dashboard-generation-result-card')).toHaveLength(1);
     click.mockRestore();
   });
@@ -955,7 +955,7 @@ describe('DashboardGenerationHistory', () => {
     expect(onOpenJob).toHaveBeenCalledWith(translationJob);
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: 'video' }));
+    fireEvent.click(screen.getByRole('button', { name: '视频' }));
     const card = screen.getByRole('link', { name: '打开 Original talk' });
     fireEvent.keyDown(card, { key: 'Enter' });
     expect(onOpenJob).toHaveBeenCalledTimes(2);

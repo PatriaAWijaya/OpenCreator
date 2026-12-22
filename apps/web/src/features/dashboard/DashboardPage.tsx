@@ -662,7 +662,11 @@ export default function DashboardPage(props: {
       jobId: generationJobIdsRef.current[workspace],
       onJobCreated: job => {
         generationJobIdsRef.current[workspace] = job.id;
+        setActiveJobId(job.id);
         props.onJobCreated?.(job);
+        // Keep the deep link in sync so a reload restores this exact job,
+        // matching the standalone workspace path in handleJobCreated.
+        props.onWorkspaceNavigate?.(workspace, job.id, { replace: true });
       }
     });
   };

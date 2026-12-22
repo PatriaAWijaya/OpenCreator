@@ -227,7 +227,7 @@ describe('App', () => {
       await user.click(screen.getByRole('button', { name: '工作台' }));
 
       await waitFor(() => expect(window.location.hash).toBe('#/dashboard'));
-      await waitFor(() => expect(document.querySelector('.creator-tools-page')).toBeInTheDocument());
+      await waitFor(() => expect(document.querySelector('.creator-tools-page')).toBeInTheDocument(), { timeout: 5_000 });
       expect(screen.queryByRole('heading', { name: 'OpenCreator' })).not.toBeInTheDocument();
     }
   );
@@ -398,7 +398,7 @@ describe('App', () => {
     window.location.hash = '#/dashboard';
     render(<App />);
 
-    expect(await screen.findByRole('heading', { name: /好，创作者$/ })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: /好，创作者$/ }, { timeout: 5_000 })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: '工作台' })).toHaveAttribute('aria-current', 'page');
     expect(screen.queryByText('数据看板')).not.toBeInTheDocument();
   });
@@ -465,13 +465,13 @@ describe('App', () => {
       </StrictMode>
     );
 
-    expect(await screen.findByRole('heading', { name: '封面生成' })).toBeInTheDocument();
+    expect(await screen.findByRole('form', { name: '封面生成' }, { timeout: 5_000 })).toBeInTheDocument();
     await new Promise(resolve => window.setTimeout(resolve, 50));
     expect(window.location.hash).toBe('#/workbench?tool=cover-generator');
     expect(createRequests).toBe(0);
     expect(testCreatorJobs).toHaveLength(0);
 
-    fireEvent.change(screen.getByRole('textbox', { name: '内容与补充要求' }), {
+    fireEvent.change(screen.getByRole('textbox', { name: '封面内容要求' }), {
       target: { value: '为新视频生成一张蓝色科技感封面' }
     });
     await waitFor(() => {
@@ -522,8 +522,8 @@ describe('App', () => {
         subscribeRunEvents={async () => undefined}
       />
     );
-    expect(await screen.findByRole('heading', { name: '封面生成' })).toBeInTheDocument();
-    fireEvent.change(screen.getByRole('textbox', { name: '内容与补充要求' }), {
+    expect(await screen.findByRole('form', { name: '封面生成' }, { timeout: 5_000 })).toBeInTheDocument();
+    fireEvent.change(screen.getByRole('textbox', { name: '封面内容要求' }), {
       target: { value: '第一次编辑后连接中断' }
     });
     await waitFor(() => expect(testCreatorJobs).toHaveLength(1));
@@ -538,9 +538,9 @@ describe('App', () => {
       />
     );
 
-    expect(await screen.findByRole('heading', { name: '封面生成' })).toBeInTheDocument();
+    expect(await screen.findByRole('form', { name: '封面生成' }, { timeout: 5_000 })).toBeInTheDocument();
     rejectFirstResponse?.(new TypeError('connection closed after commit'));
-    fireEvent.change(screen.getByRole('textbox', { name: '内容与补充要求' }), {
+    fireEvent.change(screen.getByRole('textbox', { name: '封面内容要求' }), {
       target: { value: '恢复同一个创建请求' }
     });
     await waitFor(() => expect(creationKeys.length).toBeGreaterThanOrEqual(3));
@@ -799,11 +799,11 @@ describe('App', () => {
     render(<App projectNavigationMode="library" {...runtimeAppProps()} />);
 
     expect(await screen.findByRole('tab', { name: '生成记录' }, { timeout: 5_000 })).toHaveAttribute('aria-selected', 'true');
-    expect(screen.getByRole('button', { name: 'All' })).toHaveAttribute('aria-pressed', 'true');
+    expect(within(screen.getByRole('group', { name: '生成类型' })).getByRole('button', { name: '全部' })).toHaveAttribute('aria-pressed', 'true');
     expect(screen.getByRole('textbox', { name: '继续创作' })).toBeVisible();
     fireEvent.click(screen.getByRole('button', { name: '展开创作对话框' }));
     expect(await screen.findByRole('form', { name: '图像生成' })).toBeVisible();
-    fireEvent.click(screen.getByRole('button', { name: 'text' }));
+    fireEvent.click(within(screen.getByRole('group', { name: '生成类型' })).getByRole('button', { name: '文本' }));
     expect(await screen.findByRole('form', { name: '短视频脚本生成' })).toBeVisible();
     expect(screen.getByRole('button', { name: '生成历史' })).toHaveAttribute('aria-current', 'page');
     expect(screen.queryByLabelText('Projects and conversations')).not.toBeInTheDocument();
@@ -817,8 +817,8 @@ describe('App', () => {
     expect(await screen.findByRole('form', { name: '视频翻译' }, { timeout: 5_000 })).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: '生成历史' }));
     expect(await screen.findByRole('tab', { name: '生成记录' }, { timeout: 5_000 })).toHaveAttribute('aria-selected', 'true');
-    expect(screen.getByRole('button', { name: 'video' })).toHaveAttribute('aria-pressed', 'true');
-    expect(screen.getByRole('button', { name: 'All' })).toHaveAttribute('aria-pressed', 'false');
+    expect(within(screen.getByRole('group', { name: '生成类型' })).getByRole('button', { name: '视频' })).toHaveAttribute('aria-pressed', 'true');
+    expect(within(screen.getByRole('group', { name: '生成类型' })).getByRole('button', { name: '全部' })).toHaveAttribute('aria-pressed', 'false');
   });
 
   it('opens Video history from a video generation workbench', async () => {
@@ -829,7 +829,7 @@ describe('App', () => {
     expect(await screen.findByRole('form', { name: '视频生成' }, { timeout: 5_000 })).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: '生成历史' }));
     expect(await screen.findByRole('tab', { name: '生成记录' }, { timeout: 5_000 })).toHaveAttribute('aria-selected', 'true');
-    expect(screen.getByRole('button', { name: 'video' })).toHaveAttribute('aria-pressed', 'true');
+    expect(within(screen.getByRole('group', { name: '生成类型' })).getByRole('button', { name: '视频' })).toHaveAttribute('aria-pressed', 'true');
   });
 
   it('returns to Generation History after opening a translated subtitle project from the project list', async () => {
@@ -926,7 +926,7 @@ describe('App', () => {
 
     expect(await screen.findByRole('tab', { name: '生成记录' }, { timeout: 5_000 })).toHaveAttribute('aria-selected', 'true');
     await waitFor(() => expect(window.location.hash).toBe('#/projects'));
-    expect(screen.getByRole('button', { name: 'video' })).toHaveAttribute('aria-pressed', 'true');
+    expect(within(screen.getByRole('group', { name: '生成类型' })).getByRole('button', { name: '视频' })).toHaveAttribute('aria-pressed', 'true');
   });
 
   it('opens connectors inside the plugin center and returns to the default Skills tab', async () => {
@@ -4797,7 +4797,7 @@ describe('App', () => {
     render(<App {...runtimeAppProps()} />);
 
     expect(await screen.findByRole('tab', { name: '生成记录' }, { timeout: 5_000 })).toHaveAttribute('aria-selected', 'true');
-    expect(screen.getByRole('button', { name: 'All' })).toHaveAttribute('aria-pressed', 'true');
+    expect(within(screen.getByRole('group', { name: '生成类型' })).getByRole('button', { name: '全部' })).toHaveAttribute('aria-pressed', 'true');
     expect(screen.queryByRole('button', { name: '新建项目' })).not.toBeInTheDocument();
   });
 
@@ -7471,7 +7471,7 @@ describe('App', () => {
     act(() => notifyConnection?.(null));
     expect(screen.getByRole('button', { name: /保留的会话/ })).toBeInTheDocument();
     expect(screen.getByRole('textbox', { name: '输入任务' })).toHaveValue('恢复后继续这段草稿');
-    expect(screen.getByRole('button', { name: '重启本地服务' })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: '重启本地服务' }, { timeout: 5_000 })).toBeInTheDocument();
     await waitFor(() => expect(failedHealthChecks).toBeGreaterThan(0));
 
     available = true;
@@ -7916,7 +7916,7 @@ describe('App', () => {
     const user = userEvent.setup();
 
     render(<App fileService={createFileService()} />);
-    expect(document.documentElement).toHaveAttribute('data-accent', 'red');
+    expect(document.documentElement).toHaveAttribute('data-accent', 'brand');
 
     await user.click(await screen.findByRole('button', { name: '设置' }));
     await user.click(await screen.findByRole('radio', { name: '紫色' }));

@@ -28,12 +28,12 @@ const outputKinds = new Set([
 ]);
 const pageSize = 12;
 
-const historyTypes: Array<{ value: GenerationHistoryType; label: string }> = [
-  { value: 'all', label: 'All' },
-  { value: 'image', label: 'image' },
-  { value: 'video', label: 'video' },
-  { value: 'text', label: 'text' },
-  { value: 'audio', label: 'audio' }
+const historyTypes: Array<{ value: GenerationHistoryType; zh: string; en: string; sv: string }> = [
+  { value: 'all', zh: '全部', en: 'All', sv: 'Alla' },
+  { value: 'image', zh: '图像', en: 'Images', sv: 'Bilder' },
+  { value: 'video', zh: '视频', en: 'Videos', sv: 'Videor' },
+  { value: 'text', zh: '文本', en: 'Text', sv: 'Text' },
+  { value: 'audio', zh: '音频', en: 'Audio', sv: 'Ljud' }
 ];
 
 type HistoryOutput = {
@@ -75,6 +75,7 @@ export default function DashboardGenerationHistory(props: {
   const [deleteFiles, setDeleteFiles] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const loadControllerRef = useRef<AbortController>();
+  const loadedProjectRef = useRef<string>();
   const handledSubmissionRef = useRef<typeof props.submittedTask>(undefined);
   const openedDownloadRef = useRef<PendingDownloadProbe>();
   const load = useCallback(async () => {
@@ -102,9 +103,14 @@ export default function DashboardGenerationHistory(props: {
   }, [l, props.projectId, props.service]);
 
   useEffect(() => {
-    setJobs([]);
+    // Only a project switch blanks the list; a new service or language
+    // identity refreshes in place so running cards keep their DOM node.
+    if (loadedProjectRef.current !== props.projectId) {
+      loadedProjectRef.current = props.projectId;
+      setJobs([]);
+      setLoading(true);
+    }
     setError('');
-    setLoading(true);
     void load();
     const timer = window.setInterval(() => void load(), 5000);
     return () => {
@@ -112,7 +118,7 @@ export default function DashboardGenerationHistory(props: {
       loadControllerRef.current?.abort();
       loadControllerRef.current = undefined;
     };
-  }, [load]);
+  }, [load, props.projectId]);
 
   useEffect(() => {
     if (!props.submittedTask || handledSubmissionRef.current === props.submittedTask) return;
@@ -244,7 +250,7 @@ export default function DashboardGenerationHistory(props: {
             key={item.value}
             aria-pressed={type === item.value}
             onClick={() => { setType(item.value); setVisibleCount(pageSize); }}
-          >{item.label}</button>)}
+          >{l(item.zh, item.en, item.sv)}</button>)}
         </div>
 
         {historyGroups.map(group => <section className="dashboard-generation-history-date" key={group.date}>

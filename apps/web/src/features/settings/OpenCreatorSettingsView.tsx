@@ -155,6 +155,7 @@ export function OpenCreatorSettingsView(props: OpenCreatorSettingsViewProps) {
             <button
               key={tab.id}
               type="button"
+              aria-label={tab.id === 'ai-services' ? `${tab.label} ${t('settings.required')}` : undefined}
               aria-current={activeTab === tab.id ? 'page' : undefined}
               onClick={() => setActiveTab(tab.id)}
             >

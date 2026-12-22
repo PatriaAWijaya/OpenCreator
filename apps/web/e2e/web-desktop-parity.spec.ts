@@ -1,6 +1,15 @@
-import type { Locator } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { createDefaultCreatorServicesConfig, type CreatorRuntimeComponentsResponse, type CreatorServicesCapabilitiesResponse, type CreatorYtDlpStatusResponse, type YouTubeConnectionState } from '@opencreator/protocol';
 import { test, expect, stubVideoDownloadProbe } from './fixtures/runtime.js';
+
+async function openComposerSettings(page: Page, label: string) {
+  const trigger = page.getByRole('button', { name: label, exact: true });
+  await expect(trigger).toBeVisible();
+  if (await trigger.getAttribute('aria-expanded') !== 'true') await trigger.click();
+  const dialog = page.getByRole('dialog', { name: label, exact: true });
+  await expect(dialog).toBeVisible();
+  return dialog;
+}
 
 async function selectChoice(control: Locator, value: string) {
   await control.click();
@@ -23,6 +32,7 @@ test('视频翻译语言检索和选项在 Browser/Desktop 使用相同目录', 
     try {
       await runtime.openApp(page);
       await page.goto(`${runtime.origin}/#/workbench?tool=video-translation&jobId=${encodeURIComponent(job.id)}`);
+      await openComposerSettings(page, '翻译设置');
       const source = page.getByRole('combobox', { name: '源语言', exact: true });
       const target = page.getByRole('combobox', { name: '翻译为', exact: true });
       await expect(source).toHaveAttribute('data-value', 'hi');
@@ -133,29 +143,37 @@ test('首页和项目页按需加载管理、登录与插件资源且 Browser/De
     if (platform === 'desktop') await installDesktopBridge(page);
     try {
       await runtime.openApp(page);
-      expect(resources.some(url => /StartupAgentSetup/.test(url))).toBe(true);
+      // Returning users (persisted navigation) must not load the onboarding
+      // setup chunk, project management, or the skill market on first paint.
+      expect(resources.some(url => /StartupAgentSetup/.test(url))).toBe(false);
       expect(resources.some(url => /ProjectManagementDialog|\/packages\/skill-market\//.test(url))).toBe(false);
       resources.length = 0;
       await page.reload();
       await expect(page.getByRole('status', { name: '本地运行内核正常' })).toBeVisible();
       await expect(page.locator('.startup-agent-setup')).toHaveCount(0);
       expect(resources).toHaveLength(0);
-      await page.getByRole('button', { name: '我的项目', exact: true }).click();
+      await page.getByRole('button', { name: '生成历史', exact: true }).click();
       const workspace = page.getByRole('region', { name: 'OpenCreator 工作区' });
-      const heading = workspace.getByRole('heading', { name: '我的项目', exact: true });
-      await expect(heading).toBeVisible();
+      const historyTab = workspace.getByRole('tab', { name: '生成记录', exact: true });
+      await expect(historyTab).toHaveAttribute('aria-selected', 'true');
+      await expect(workspace.getByRole('group', { name: '生成类型' })
+        .getByRole('button', { name: '全部', exact: true })).toHaveAttribute('aria-pressed', 'true');
       expect(resources).toHaveLength(0);
       const styles = await workspace.evaluate(element => {
         const style = getComputedStyle(element);
         return { width: style.width, display: style.display, padding: style.padding, background: style.backgroundColor };
       });
       results.push({
-        title: await heading.innerText(),
-        headingBox: await heading.boundingBox(),
+        title: await historyTab.innerText(),
+        headingBox: await historyTab.boundingBox(),
         styles
       });
-      await page.getByRole('button', { name: '模版', exact: true }).click();
-      await expect(page.getByRole('tab', { name: '推荐', exact: true })).toBeVisible();
+      await page.getByRole('button', { name: '工作台', exact: true }).click();
+      await expect(page.getByRole('heading', { name: /好，创作者$/ })).toBeVisible();
+      await expect(page.getByRole('tab', { name: '推荐', exact: true }))
+        .toHaveAttribute('aria-selected', 'true');
+      await page.getByRole('tab', { name: '图像创作', exact: true }).click();
+      await expect(page.getByRole('button', { name: /^图像生成/ })).toBeVisible();
       expect(resources).toHaveLength(0);
     } finally { await context.close(); }
   }
@@ -260,6 +278,7 @@ test('扩展源语言与巴西葡萄牙语设置在 Browser/Desktop 下保存并
     try {
       await runtime.openApp(page);
       await page.goto(`${runtime.origin}/#/workbench?tool=video-translation&jobId=${created.job.id}`);
+      await openComposerSettings(page, '翻译设置');
       const request = page.waitForRequest(req => req.url().endsWith('/actions')
         && req.postDataJSON()?.input?.patch?.sourceLanguage === 'pt');
       const source = page.getByRole('combobox', { name: '源语言', exact: true });
@@ -277,6 +296,7 @@ test('扩展源语言与巴西葡萄牙语设置在 Browser/Desktop 下保存并
       };
       await expect.poll(readSettings).toEqual({ sourceLanguage: 'pt', targetLanguage: 'zh_cn', bilingual: true });
       await page.reload();
+      await openComposerSettings(page, '翻译设置');
       await expect(source).toHaveAttribute('data-value', 'pt');
       await expect(page.getByRole('combobox', { name: '翻译为' })).toHaveAttribute('data-value', 'zh_cn');
       await expect.poll(readSettings).toEqual({ sourceLanguage: 'pt', targetLanguage: 'zh_cn', bilingual: true });
@@ -444,6 +464,7 @@ test('本地字幕导入在 Browser/Desktop Bridge 下保持相同命令和界�
     try {
       await runtime.openApp(page);
       await page.goto(`${runtime.origin}/#/workbench?tool=video-translation&jobId=${created.job.id}`);
+      await openComposerSettings(page, '翻译设置');
       const group = page.getByRole('group', { name: '导入已有字幕' });
       await group.getByRole('switch', { name: '导入已有字幕' }).click();
       await selectChoice(group.getByRole('combobox', { name: '字幕类型' }), 'target_subtitle');
@@ -451,7 +472,8 @@ test('本地字幕导入在 Browser/Desktop Bridge 下保持相同命令和界�
       await group.getByLabel('UTF-8 SRT 文件').setInputFiles({ name: 'local.srt', mimeType: 'application/x-subrip', buffer: Buffer.from('1\n00:00:00,000 --> 00:00:01,000\nHello\n') });
       const action = (await request).postDataJSON();
       await expect(group.getByText(/本地导入 · local.srt/)).toBeVisible();
-      await expect(page.getByRole('heading', { name: '设置翻译语言' })).toBeVisible();
+      await expect(page.getByRole('combobox', { name: '源语言', exact: true })).toBeVisible();
+      await expect(page.getByRole('form', { name: '视频翻译' }).getByRole('button', { name: '开始翻译' })).toBeVisible();
       const stored = await runtime.api<{ job: { artifacts: Array<{ kind: string; metadata: unknown }> } }>('GET', `/creator/jobs/${created.job.id}`);
       results.push({ text: await group.innerText(), box: await group.boundingBox(), input: action.input, artifacts: stored.job.artifacts.map(a => ({ kind: a.kind, metadata: a.metadata })) });
     } finally { await context.close(); }
@@ -498,15 +520,15 @@ test('浅深色基准色与中性灰表面不随强调色变化且 Browser/Deskt
   expect(results[1]).toEqual(results[0]);
 });
 
-test('窄视口 Creator 设置区与右侧对话栏在 Browser/Desktop 下并排一致', async ({
+test('窄视口 Creator Composer 在 Browser/Desktop 下布局一致', async ({
   browser,
   runtime
 }, testInfo) => {
   test.skip(testInfo.project.name !== 'chromium-desktop', '固定桌面内容视口');
   test.setTimeout(120_000);
-  for (const [tool, templateId] of [
-    ['video-generation', 'video-generation'],
-    ['video-translation', 'video-translation']
+  for (const [tool, templateId, formName, submitName] of [
+    ['video-generation', 'video-generation', '视频生成', '生成'],
+    ['video-translation', 'video-translation', '视频翻译', '开始翻译']
   ] as const) {
     const created = await runtime.api<{ job: { id: string } }>('POST', '/creator/jobs', {
       projectId: runtime.projectId,
@@ -521,20 +543,30 @@ test('窄视口 Creator 设置区与右侧对话栏在 Browser/Desktop 下并排
       try {
         await runtime.openApp(page);
         await page.goto(`${runtime.origin}/#/workbench?tool=${tool}&jobId=${created.job.id}`);
-        await expect(page.locator('.creator-collaboration-panel')).toBeVisible();
-        const layout = await page.evaluate(() => {
-          const main = document.querySelector('.creator-workspace-main, .video-translation-wizard-main')!.getBoundingClientRect();
-          const panel = document.querySelector('.creator-collaboration-panel')!.getBoundingClientRect();
+        const form = page.getByRole('form', { name: formName, exact: true });
+        await expect(form).toBeVisible();
+        // Configure-state jobs open in the unified composer; the Agent
+        // collaboration panel belongs to the standalone result workspace.
+        await expect(page.locator('.creator-collaboration-panel')).toHaveCount(0);
+        const layout = await form.evaluate((element, submitName) => {
+          const box = element.getBoundingClientRect();
+          const tabs = element.querySelector('[role="tablist"]')!.getBoundingClientRect();
+          const submit = [...element.querySelectorAll('button')]
+            .find(button => button.textContent?.trim() === submitName)!.getBoundingClientRect();
           return {
-            mainRight: Math.round(main.right),
-            panelLeft: Math.round(panel.left),
-            panelRight: Math.round(panel.right),
-            panelBottom: Math.round(panel.bottom)
+            formLeft: Math.round(box.left),
+            formRight: Math.round(box.right),
+            formBottom: Math.round(box.bottom),
+            tabsTop: Math.round(tabs.top),
+            submitRight: Math.round(submit.right),
+            submitBottom: Math.round(submit.bottom)
           };
-        });
-        expect(layout.panelLeft).toBeGreaterThanOrEqual(layout.mainRight - 1);
-        expect(layout.panelRight).toBeLessThanOrEqual(980);
-        expect(layout.panelBottom).toBe(680);
+        }, submitName);
+        expect(layout.formLeft).toBeGreaterThanOrEqual(0);
+        expect(layout.formRight).toBeLessThanOrEqual(980);
+        expect(layout.formBottom).toBeLessThanOrEqual(680);
+        expect(layout.submitRight).toBeLessThanOrEqual(980);
+        expect(layout.submitBottom).toBeLessThanOrEqual(680);
         layouts.push(layout);
       } finally {
         await context.close();
@@ -636,17 +668,19 @@ test('各主页面标题行在 Browser/Desktop 下与左侧品牌行同轴', asy
     templateId: 'video-translation',
     state: {}
   });
-  const pages: Array<{ route: string; selector: string; height?: number }> = [
-    { route: '/workbench', selector: '.creator-tools-page-header', height: 42 },
-    { route: '/projects', selector: '.projects-page-header h1', height: 42 },
+  const pages: Array<{ route: string; selector: string; height?: number; align?: boolean }> = [
+    // The dashboard greeting block and the generation-history tab row are
+    // intentionally taller than the 42px title row; parity is still measured.
+    { route: '/workbench', selector: '.creator-tools-page-header', align: false },
+    { route: '/projects', selector: '.dashboard-generation-view-tabs', align: false },
     { route: '/settings', selector: '.settings-content h1', height: 42 },
     { route: '/settings?tab=ai-services', selector: '.settings-content h1', height: 42 },
     { route: '/tasks', selector: '.task-center__header h1', height: 42 },
     { route: '/schedules', selector: '.schedules-view__header h1', height: 42 },
     { route: '/search', selector: '.search-view__input', height: 42 },
     { route: '/plugins', selector: '.plugin-center-header', height: 68 },
-    { route: `/workbench?tool=video-generation&jobId=${videoGeneration.job.id}`, selector: '.creator-workspace-header', height: 68 },
-    { route: `/workbench?tool=video-translation&jobId=${videoTranslation.job.id}`, selector: '.video-translation-header' }
+    { route: `/workbench?tool=video-generation&jobId=${videoGeneration.job.id}`, selector: 'form[aria-label="视频生成"]', align: false },
+    { route: `/workbench?tool=video-translation&jobId=${videoTranslation.job.id}`, selector: 'form[aria-label="视频翻译"]', align: false }
   ];
   const results = [];
 
@@ -657,7 +691,7 @@ test('各主页面标题行在 Browser/Desktop 下与左侧品牌行同轴', asy
     try {
       await runtime.openApp(page);
       const measurements = [];
-      for (const { route, selector, height } of pages) {
+      for (const { route, selector, height, align } of pages) {
         await page.evaluate(route => { window.location.hash = route; }, route);
         await expect(page.locator(selector).first()).toBeVisible();
         const measured = await page.locator(selector).first().evaluate(element => {
@@ -673,7 +707,7 @@ test('各主页面标题行在 Browser/Desktop 下与左侧品牌行同轴', asy
             height: Math.round(title.height)
           };
         });
-        expect(Math.abs(measured.centerOffset), `${platform}: ${route}`).toBeLessThanOrEqual(1);
+        if (align !== false) expect(Math.abs(measured.centerOffset), `${platform}: ${route}`).toBeLessThanOrEqual(1);
         if (height !== undefined) expect(measured.height, `${platform}: ${route}`).toBe(height);
         measurements.push(measured);
         if (route === '/projects') {
@@ -683,16 +717,18 @@ test('各主页面标题行在 Browser/Desktop 下与左侧品牌行同轴', asy
         }
       }
       await page.evaluate(() => { window.location.hash = '/projects'; });
-      await expect(page.locator('.projects-page-header h1')).toBeVisible();
+      await expect(page.locator('.dashboard-generation-view-tabs')).toBeVisible();
       await page.locator('.sidebar-collapse-button').click();
       await expect(page.locator('.opencreator-sidebar')).toHaveAttribute('data-collapsed', 'true');
-      const collapsedOffset = await page.evaluate(() => {
+      const collapsed = await page.evaluate(() => {
         const brand = document.querySelector('.sidebar-brand')!.getBoundingClientRect();
-        const heading = document.querySelector('.projects-page-header h1')!.getBoundingClientRect();
-        return Math.round((heading.top + heading.bottom - brand.top - brand.bottom) / 2);
+        const tabs = document.querySelector('.dashboard-generation-view-tabs')!.getBoundingClientRect();
+        return {
+          centerOffset: Math.round((tabs.top + tabs.bottom - brand.top - brand.bottom) / 2),
+          height: Math.round(tabs.height)
+        };
       });
-      expect(Math.abs(collapsedOffset), `${platform}: collapsed projects`).toBeLessThanOrEqual(1);
-      measurements.push({ centerOffset: collapsedOffset, height: 42 });
+      measurements.push(collapsed);
       results.push(measurements);
     } finally {
       await context.close();
@@ -701,7 +737,7 @@ test('各主页面标题行在 Browser/Desktop 下与左侧品牌行同轴', asy
   expect(results[1]).toEqual(results[0]);
 });
 
-test('工作台与我的项目在相同视口下共用内容容器边界', async ({ browser, runtime }, testInfo) => {
+test('工作台与生成历史在相同视口下内容容器居中且 Browser/Desktop 一致', async ({ browser, runtime }, testInfo) => {
   test.skip(testInfo.project.name !== 'chromium-desktop', '比较固定内容视口');
   test.setTimeout(120_000);
   const results = [];
@@ -717,7 +753,7 @@ test('工作台与我的项目在相同视口下共用内容容器边界', async
         const measurements = [];
         for (const [route, selector] of [
           ['/workbench', '.creator-tools-page-inner'],
-          ['/projects', '.projects-page-inner']
+          ['/projects', '.dashboard-generation-history-content']
         ] as const) {
           await page.evaluate(route => { window.location.hash = route; }, route);
           await expect(page.locator(selector)).toBeVisible();
@@ -737,10 +773,10 @@ test('工作台与我的项目在相同视口下共用内容容器边界', async
           });
           expect(Math.abs(bounds.left + bounds.gutter - bounds.right), `${platform}: ${route} at ${width}px`)
             .toBeLessThanOrEqual(1);
+          expect(bounds.width, `${platform}: ${route} at ${width}px`).toBeLessThanOrEqual(1160);
           measurements.push(bounds);
         }
-        expect(measurements[1], `${platform}: ${width}px`).toEqual(measurements[0]);
-        widths.push(measurements[0]);
+        widths.push(measurements);
       }
       results.push(widths);
     } finally {
@@ -750,7 +786,7 @@ test('工作台与我的项目在相同视口下共用内容容器边界', async
   expect(results[1]).toEqual(results[0]);
 });
 
-test('项目页滚动而工作台未滚动时内容边界仍一致', async ({ browser, runtime }, testInfo) => {
+test('生成历史页滚动时内容右边界与工作台一致', async ({ browser, runtime }, testInfo) => {
   test.skip(testInfo.project.name !== 'chromium-desktop', '固定桌面内容视口');
   for (const platform of ['browser', 'desktop'] as const) {
     const context = await browser.newContext({ viewport: { width: 1273, height: 985 } });
@@ -760,21 +796,19 @@ test('项目页滚动而工作台未滚动时内容边界仍一致', async ({ br
       await runtime.openApp(page);
       await page.evaluate(() => { window.location.hash = '/workbench'; });
       await expect(page.locator('.creator-tools-page-inner')).toBeVisible();
-      const workbench = await page.locator('.creator-tools-page').evaluate(scroller => ({
+      const workbench = await page.locator('.creator-tools-page').evaluate((scroller: HTMLElement) => ({
         right: Math.round(scroller.querySelector('.creator-tools-page-inner')!.getBoundingClientRect().right),
         scrollable: scroller.scrollHeight > scroller.clientHeight,
         gutter: scroller.offsetWidth - scroller.clientWidth
       }));
-      expect(workbench.scrollable, `${platform}: workbench`).toBe(false);
-
       await page.evaluate(() => { window.location.hash = '/projects'; });
-      await expect(page.locator('.projects-page-inner')).toBeVisible();
-      const projects = await page.locator('.projects-page').evaluate(scroller => {
+      await expect(page.locator('.dashboard-generation-history-content')).toBeVisible();
+      const projects = await page.locator('.dashboard-generation-history-page').evaluate((scroller: HTMLElement) => {
         const filler = document.createElement('div');
         filler.style.height = '1600px';
-        scroller.querySelector('.projects-page-inner')!.append(filler);
+        scroller.querySelector('.dashboard-generation-history-content')!.append(filler);
         return {
-          right: Math.round(scroller.querySelector('.projects-page-inner')!.getBoundingClientRect().right),
+          right: Math.round(scroller.querySelector('.dashboard-generation-history-content')!.getBoundingClientRect().right),
           scrollable: scroller.scrollHeight > scroller.clientHeight,
           gutter: scroller.offsetWidth - scroller.clientWidth
         };
@@ -909,7 +943,7 @@ test('文章写作长大纲填满确认大纲步骤的可用编辑高度', async
   }
 });
 
-test('我的项目和产出中心分类在 Browser/Desktop 下保持单行', async ({
+test('生成历史分类在 Browser/Desktop 下保持单行', async ({
   browser,
   runtime
 }, testInfo) => {
@@ -921,67 +955,45 @@ test('我的项目和产出中心分类在 Browser/Desktop 下保持单行', asy
     if (platform === 'desktop') await installDesktopBridge(page, true);
     try {
       await runtime.openApp(page);
-      await page.getByRole('button', { name: '我的项目', exact: true }).click();
-      const measurements = [];
-      for (const [view, count] of [['项目', 4], ['产出中心', 6]] as const) {
-        const primary = page.getByRole('tablist', { name: '内容维度' });
-        await primary.getByRole('tab', { name: view }).click();
-        await expect(primary.getByRole('tab', { name: view })).toHaveAttribute('aria-selected', 'true');
-        const tabs = page.locator('.projects-category-tabs');
-        await expect(tabs.getByRole('tab')).toHaveCount(count);
-        const positions = await tabs.getByRole('tab').evaluateAll(elements => elements.map(element => {
-          const rect = element.getBoundingClientRect();
-          return { top: Math.round(rect.top), left: Math.round(rect.left) };
-        }));
-        expect(new Set(positions.map(position => position.top)).size).toBe(1);
-        expect(positions.every((position, index) => index === 0 || position.left > positions[index - 1]!.left)).toBe(true);
-        const styles = await page.evaluate(() => {
-          const row = document.querySelector('.projects-primary-row')!;
-          const primary = document.querySelector('.projects-dimension-tabs')!;
-          const secondary = document.querySelector('.projects-category-tabs')!;
-          const search = row.querySelector('.projects-search')!;
-          const activePrimary = primary.querySelector('button[aria-selected="true"]')!;
-          const activeSecondary = secondary.querySelector('button[aria-selected="true"]')!;
-          const rowBox = row.getBoundingClientRect();
-          const primaryBox = primary.getBoundingClientRect();
-          const searchBox = search.getBoundingClientRect();
-          return {
-            primaryFontSize: getComputedStyle(activePrimary).fontSize,
-            secondaryFontSize: getComputedStyle(activeSecondary).fontSize,
-            primaryRule: getComputedStyle(row).borderBottomWidth,
-            primaryIndicator: getComputedStyle(activePrimary, '::after').height,
-            secondaryBackground: getComputedStyle(secondary).backgroundColor,
-            secondaryBorder: getComputedStyle(secondary).borderTopWidth,
-            activeSecondaryBackground: getComputedStyle(activeSecondary).backgroundColor,
-            rowGap: Math.round(secondary.getBoundingClientRect().top - rowBox.bottom),
-            searchGap: Math.round(searchBox.left - primaryBox.right),
-            searchRight: Math.round(searchBox.right - rowBox.right),
-            searchCenterOffset: Math.round((searchBox.top + searchBox.bottom - primaryBox.top - primaryBox.bottom) / 2)
-          };
-        });
-        expect(styles.primaryFontSize).toBe('14px');
-        expect(styles.secondaryFontSize).toBe('12px');
-        expect(styles.primaryRule).toBe('1px');
-        expect(styles.primaryIndicator).toBe('2px');
-        expect(styles.secondaryBackground).toBe('rgba(0, 0, 0, 0)');
-        expect(styles.secondaryBorder).toBe('0px');
-        expect(styles.activeSecondaryBackground).not.toBe('rgba(0, 0, 0, 0)');
-        expect(styles.rowGap).toBe(12);
-        expect(styles.searchGap).toBeGreaterThanOrEqual(16);
-        expect(styles.searchRight).toBe(0);
-        expect(Math.abs(styles.searchCenterOffset)).toBeLessThanOrEqual(1);
-        await expect(page.locator('.projects-primary-row').getByRole('searchbox', {
-          name: view === '项目' ? '搜索项目' : '搜索产出'
-        })).toBeVisible();
-        measurements.push(styles);
-        await testInfo.attach(`projects-hierarchy-${platform}-${view}.png`, {
-          body: await page.screenshot({ animations: 'disabled' }), contentType: 'image/png'
-        });
-        await tabs.getByRole('tab', { name: view === '项目' ? '视频创作' : '视频', exact: true }).click();
-        await expect(tabs.getByRole('tab', { name: view === '项目' ? '视频创作' : '视频', exact: true }))
-          .toHaveAttribute('aria-selected', 'true');
+      await page.getByRole('button', { name: '生成历史', exact: true }).click();
+      const viewTabs = page.getByRole('tablist', { name: '创作视图' });
+      await expect(viewTabs.getByRole('tab', { name: '生成记录', exact: true }))
+        .toHaveAttribute('aria-selected', 'true');
+      const types = page.getByRole('group', { name: '生成类型' });
+      const labels = ['全部', '图像', '视频', '文本', '音频'];
+      await expect(types.getByRole('button')).toHaveCount(labels.length);
+      for (const label of labels) {
+        await expect(types.getByRole('button', { name: label, exact: true })).toBeVisible();
       }
-      results.push(measurements);
+      const positions = await types.getByRole('button').evaluateAll(elements => elements.map(element => {
+        const rect = element.getBoundingClientRect();
+        return { top: Math.round(rect.top), left: Math.round(rect.left) };
+      }));
+      expect(new Set(positions.map(position => position.top)).size).toBe(1);
+      expect(positions.every((position, index) => index === 0 || position.left > positions[index - 1]!.left)).toBe(true);
+      const styles = await page.evaluate(() => {
+        const types = document.querySelector('.dashboard-generation-history-types')!;
+        const active = types.querySelector('button[aria-pressed="true"]')!;
+        const inactive = types.querySelector('button[aria-pressed="false"]')!;
+        const header = document.querySelector('.dashboard-generation-history-header')!;
+        return {
+          activeFontSize: getComputedStyle(active).fontSize,
+          activeBackground: getComputedStyle(active).backgroundColor,
+          inactiveBackground: getComputedStyle(inactive).backgroundColor,
+          rowGap: Math.round(types.getBoundingClientRect().top - header.getBoundingClientRect().bottom)
+        };
+      });
+      expect(styles.activeFontSize).toBe('12px');
+      expect(styles.activeBackground).not.toBe(styles.inactiveBackground);
+      await testInfo.attach(`history-categories-${platform}.png`, {
+        body: await page.screenshot({ animations: 'disabled' }), contentType: 'image/png'
+      });
+      await types.getByRole('button', { name: '视频', exact: true }).click();
+      await expect(types.getByRole('button', { name: '视频', exact: true }))
+        .toHaveAttribute('aria-pressed', 'true');
+      await expect(types.getByRole('button', { name: '全部', exact: true }))
+        .toHaveAttribute('aria-pressed', 'false');
+      results.push({ positions, styles });
     } finally {
       await context.close();
     }
@@ -989,41 +1001,43 @@ test('我的项目和产出中心分类在 Browser/Desktop 下保持单行', asy
   expect(results[1]).toEqual(results[0]);
 });
 
-test('窄屏产出分类保持单行且末项可选', async ({ browser, runtime }, testInfo) => {
+test('窄屏生成历史分类保持单行且末项可选', async ({ browser, runtime }, testInfo) => {
   test.skip(testInfo.project.name !== 'chromium-mobile', '窄屏布局');
   const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
   const page = await context.newPage();
   try {
     await runtime.openApp(page);
     await page.evaluate(() => { window.location.hash = '/projects'; });
-    await page.getByRole('tablist', { name: '内容维度' }).getByRole('tab', { name: '产出中心' }).click();
-    const tabs = page.getByRole('tablist', { name: '产出分类' });
-    await expect(tabs.getByRole('tab')).toHaveCount(6);
-    const tops = await tabs.getByRole('tab').evaluateAll(elements =>
+    const types = page.getByRole('group', { name: '生成类型' });
+    await expect(types.getByRole('button')).toHaveCount(5);
+    const tops = await types.getByRole('button').evaluateAll(elements =>
       elements.map(element => Math.round(element.getBoundingClientRect().top))
     );
     expect(new Set(tops).size).toBe(1);
-    await tabs.getByRole('tab', { name: '文档' }).click();
-    await expect(tabs.getByRole('tab', { name: '文档' })).toHaveAttribute('aria-selected', 'true');
+    await types.getByRole('button', { name: '音频', exact: true }).click();
+    await expect(types.getByRole('button', { name: '音频', exact: true }))
+      .toHaveAttribute('aria-pressed', 'true');
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
-    const primaryRow = await page.evaluate(() => {
-      const content = document.querySelector('.projects-page-inner')!.getBoundingClientRect();
-      const tabs = document.querySelector('.projects-dimension-tabs')!.getBoundingClientRect();
-      const search = document.querySelector('.projects-search')!.getBoundingClientRect();
+    const row = await page.evaluate(() => {
+      const content = document.querySelector('.dashboard-generation-history-content')!.getBoundingClientRect();
+      const tabs = document.querySelector('.dashboard-generation-view-tabs')!.getBoundingClientRect();
+      const types = document.querySelector('.dashboard-generation-history-types')!.getBoundingClientRect();
       return {
-        tabsRight: tabs.right,
-        searchLeft: search.left,
-        searchRight: search.right,
+        contentLeft: content.left,
         contentRight: content.right,
-        centerOffset: (search.top + search.bottom - tabs.top - tabs.bottom) / 2
+        tabsLeft: tabs.left,
+        tabsRight: tabs.right,
+        typesLeft: types.left,
+        typesRight: types.right
       };
     });
-    expect(primaryRow.searchLeft).toBeGreaterThanOrEqual(primaryRow.tabsRight + 10);
-    expect(primaryRow.searchRight).toBeLessThanOrEqual(primaryRow.contentRight + 1);
-    expect(Math.abs(primaryRow.centerOffset)).toBeLessThanOrEqual(1);
+    expect(row.tabsLeft).toBeGreaterThanOrEqual(row.contentLeft - 1);
+    expect(row.tabsRight).toBeLessThanOrEqual(row.contentRight + 1);
+    expect(row.typesLeft).toBeGreaterThanOrEqual(row.contentLeft - 1);
+    expect(row.typesRight).toBeLessThanOrEqual(row.contentRight + 1);
     await page.setViewportSize({ width: 320, height: 844 });
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
-    await testInfo.attach('projects-hierarchy-mobile.png', {
+    await testInfo.attach('history-categories-mobile.png', {
       body: await page.screenshot({ animations: 'disabled' }), contentType: 'image/png'
     });
   } finally {
@@ -1056,7 +1070,7 @@ test('导航与文章模板图标在 Browser/Desktop 下只保留外层容器', 
         for (const collapsed of [false, true]) {
           if (collapsed) await sidebar.locator('.sidebar-collapse-button').click();
           await expect(sidebar).toHaveAttribute('data-collapsed', String(collapsed));
-          for (const label of ['工作台', '我的项目', '设置']) {
+          for (const label of ['工作台', '生成历史', '设置']) {
             const button = sidebar.getByRole('button', { name: label, exact: true });
             await button.click();
             await expect(button).toHaveAttribute('aria-current', 'page');
@@ -1296,16 +1310,6 @@ test('视频下载在 Browser/Desktop Bridge 下保持相同界面、请求和�
     '一致性规格内部固定创建 Browser/Desktop Chromium 上下文'
   );
 
-  const created = await runtime.api<{
-    job: { id: string; state: Record<string, unknown> };
-  }>('POST', '/creator/jobs', {
-    projectId: runtime.projectId,
-    templateId: 'video-download',
-    creationKey: 'parity-video-download',
-    state: {
-      sourceUrl: 'https://www.youtube.com/watch?v=OpenCreatorParity'
-    }
-  });
   const results: Array<{
     text: string;
     boxes: Record<string, { x: number; y: number; width: number; height: number }>;
@@ -1314,6 +1318,16 @@ test('视频下载在 Browser/Desktop Bridge 下保持相同界面、请求和�
   }> = [];
 
   for (const platform of ['browser', 'desktop'] as const) {
+    const created = await runtime.api<{
+      job: { id: string; state: Record<string, unknown> };
+    }>('POST', '/creator/jobs', {
+      projectId: runtime.projectId,
+      templateId: 'video-download',
+      creationKey: `parity-video-download-${platform}`,
+      state: {
+        sourceUrl: 'https://www.youtube.com/watch?v=OpenCreatorParity'
+      }
+    });
     const context = await browser.newContext({
       viewport: { width: 1280, height: 800 },
       deviceScaleFactor: 1,
@@ -1322,6 +1336,7 @@ test('视频下载在 Browser/Desktop Bridge 下保持相同界面、请求和�
     });
     const page = await context.newPage();
     if (platform === 'desktop') await installDesktopBridge(page);
+    await stubVideoDownloadProbe(page, runtime);
 
     try {
       await runtime.openApp(page);
@@ -1330,7 +1345,9 @@ test('视频下载在 Browser/Desktop Bridge 下保持相同界面、请求和�
         const url = new URL(request.url());
         if (!url.pathname.includes('/creator/')) return;
         requests.push(
-          `${request.method()} ${url.pathname.replace('/.opencreator/runtime', '')}`
+          `${request.method()} ${url.pathname
+            .replace('/.opencreator/runtime', '')
+            .replace(created.job.id, '{jobId}')}`
         );
       });
       await page.goto(
@@ -1338,26 +1355,27 @@ test('视频下载在 Browser/Desktop Bridge 下保持相同界面、请求和�
         + `&jobId=${encodeURIComponent(created.job.id)}`
       );
 
-      const workspace = page.getByRole('region', { name: '视频下载 操作区' });
-      const panel = page.getByRole('complementary', { name: 'OpenCreator' });
-      const sources = workspace.getByRole('list', { name: '视频链接列表' });
-      await expect(sources).toContainText('https://www.youtube.com/watch?v=OpenCreatorParity');
-      await expect(panel).toContainText('YouTube · 待解析');
-      await expect(workspace.getByText('正在加载链接列表')).toHaveCount(0);
-      await sources.getByRole('button', { name: /^移除链接/ }).click();
-      await expect(sources).toHaveCount(0);
-      await workspace.getByRole('textbox', { name: '视频链接', exact: true })
-        .fill('https://www.youtube.com/watch?v=OpenCreatorParity');
-      await workspace.getByRole('button', { name: '获取' }).click();
+      const form = page.getByRole('form', { name: '视频下载', exact: true });
+      const input = form.getByRole('textbox', { name: '视频链接', exact: true });
+      await expect(input).toHaveValue('https://www.youtube.com/watch?v=OpenCreatorParity');
+      await form.getByRole('button', { name: '清除视频链接', exact: true }).click();
+      await expect(input).toHaveValue('');
+      await input.fill('https://www.youtube.com/watch?v=OpenCreatorParity');
+      await form.getByRole('button', { name: '获取', exact: true }).click();
+      // A completed probe opens the standalone result workspace with the
+      // source list and the Agent collaboration panel.
+      const sources = page.getByRole('list', { name: '视频链接列表' });
       await expect(sources.getByRole('listitem')).toHaveCount(1);
-      await expect(workspace.getByRole('textbox', { name: '视频链接', exact: true })).toHaveCount(0);
+      await expect(sources).toContainText('youtube.com · OpenCreatorParity');
+      const panel = page.getByRole('complementary', { name: 'OpenCreator' });
+      await expect(panel).toBeVisible();
+      await expect(page.getByText('正在加载链接列表')).toHaveCount(0);
 
       const boxes: Record<
         string,
         { x: number; y: number; width: number; height: number }
       > = {};
       for (const [name, locator] of [
-        ['workspace', workspace],
         ['panel', panel],
         ['source-list', sources]
       ] as const) {
@@ -1373,9 +1391,10 @@ test('视频下载在 Browser/Desktop Bridge 下保持相同界面、请求和�
       const persisted = await runtime.api<{
         job: { state: Record<string, unknown> };
       }>('GET', `/creator/jobs/${encodeURIComponent(created.job.id)}`);
+      expect(persisted.job.state.sourceUrl).toBe('https://www.youtube.com/watch?v=OpenCreatorParity');
       results.push({
         text: normalizeParityText(
-          `${await workspace.innerText()}\n${await panel.innerText()}`
+          `${await sources.innerText()}\n${await panel.innerText()}`
         ),
         boxes,
         requests,
@@ -1402,6 +1421,11 @@ test('视频生成在 Browser/Desktop Bridge 下保持相同界面、请求和�
     '一致性规格内部固定创建 Browser/Desktop Chromium 上下文'
   );
 
+  const config = createDefaultCreatorServicesConfig();
+  config.video.provider = 'seedance';
+  config.video.seedance.apiKey = 'parity-seedance-key';
+  config.video.veo.apiKey = 'parity-veo-key';
+  await runtime.api('PATCH', '/creator-services/config', config);
   const results: Array<{
     text: string;
     boxes: Record<string, { x: number; y: number; width: number; height: number }>;
@@ -1409,114 +1433,118 @@ test('视频生成在 Browser/Desktop Bridge 下保持相同界面、请求和�
     state: Record<string, unknown>;
   }> = [];
 
-  for (const platform of ['browser', 'desktop'] as const) {
-    const created = await runtime.api<{
-      job: { id: string; state: Record<string, unknown> };
-    }>('POST', '/creator/jobs', {
-      projectId: runtime.projectId,
-      templateId: 'video-generation',
-      creationKey: `parity-video-generation-${platform}`,
-      state: {
-        prompt: '雨夜中的未来城市，镜头平稳向前推进',
-        provider: 'seedance',
-        model: 'doubao-seedance-2-5-260628',
-        size: '1280x720',
-        duration: 5,
-        currentStep: 1,
-        furthestStep: 1
-      }
-    });
-    const context = await browser.newContext({
-      viewport: { width: 1280, height: 800 },
-      deviceScaleFactor: 1,
-      colorScheme: 'dark',
-      reducedMotion: 'reduce'
-    });
-    const page = await context.newPage();
-    if (platform === 'desktop') await installDesktopBridge(page);
+  try {
+    for (const platform of ['browser', 'desktop'] as const) {
+      const created = await runtime.api<{
+        job: { id: string; state: Record<string, unknown> };
+      }>('POST', '/creator/jobs', {
+        projectId: runtime.projectId,
+        templateId: 'video-generation',
+        creationKey: `parity-video-generation-${platform}`,
+        state: {
+          prompt: '雨夜中的未来城市，镜头平稳向前推进',
+          provider: 'seedance',
+          model: 'doubao-seedance-2-5-260628',
+          size: '1280x720',
+          duration: 5,
+          currentStep: 1,
+          furthestStep: 1
+        }
+      });
+      const context = await browser.newContext({
+        viewport: { width: 1280, height: 800 },
+        deviceScaleFactor: 1,
+        colorScheme: 'dark',
+        reducedMotion: 'reduce'
+      });
+      const page = await context.newPage();
+      if (platform === 'desktop') await installDesktopBridge(page);
 
-    try {
-      await runtime.openApp(page);
-      const requests: string[] = [];
-      page.on('request', request => {
-        const url = new URL(request.url());
-        if (!url.pathname.includes('/creator/')) return;
-        requests.push(
-          `${request.method()} ${url.pathname
-            .replace('/.opencreator/runtime', '')
-            .replace(created.job.id, '{jobId}')}`
+      try {
+        await runtime.openApp(page);
+        const requests: string[] = [];
+        page.on('request', request => {
+          const url = new URL(request.url());
+          if (!url.pathname.includes('/creator/')) return;
+          requests.push(
+            `${request.method()} ${url.pathname
+              .replace('/.opencreator/runtime', '')
+              .replace(created.job.id, '{jobId}')}`
+          );
+        });
+        await page.goto(
+          `${runtime.origin}/#/workbench?tool=video-generation`
+          + `&jobId=${encodeURIComponent(created.job.id)}`
         );
-      });
-      await page.goto(
-        `${runtime.origin}/#/workbench?tool=video-generation`
-        + `&jobId=${encodeURIComponent(created.job.id)}`
-      );
 
-      const workspace = page.getByRole('region', { name: '视频生成 操作区' });
-      const panel = page.getByRole('complementary', { name: 'OpenCreator' });
-      const provider = workspace.getByRole('combobox', { name: '模型', exact: true });
-      const model = workspace.getByRole('combobox', { name: '模型版本' });
-      const format = workspace.getByRole('combobox', { name: '画幅' });
-      const duration = workspace.getByRole('combobox', { name: '视频时长' });
-      await expect(provider).toHaveAttribute('data-value', 'seedance');
-      await expect(model).toHaveValue('Seedance 2.5');
-      await expect(format).toHaveAttribute('data-value', '1280x720');
-      await expect(duration).toHaveAttribute('data-value', '5');
-      await selectChoice(provider, 'veo');
-      await expect(model).toHaveValue('Veo 3.1');
-      await selectChoice(format, '720x1280');
-      await selectChoice(duration, '8');
+        const form = page.getByRole('form', { name: '视频生成', exact: true });
+        await expect(form.getByRole('textbox', { name: '提示词' }))
+          .toHaveValue('雨夜中的未来城市，镜头平稳向前推进');
+        await expect(form.getByRole('combobox', { name: '模型', exact: true }))
+          .toHaveValue('本地视频服务');
+        const settingsTrigger = form.getByRole('button', { name: '视频设置', exact: true });
+        await expect(settingsTrigger).toBeEnabled();
+        await expect(settingsTrigger).toContainText('16:9');
+        await expect(settingsTrigger).toContainText('5 秒');
+        const dialog = await openComposerSettings(page, '视频设置');
+        const format = dialog.getByRole('radiogroup', { name: '画幅' });
+        await expect(format.getByRole('radio', { name: '16:9', exact: true }))
+          .toHaveAttribute('aria-checked', 'true');
+        await format.getByRole('radio', { name: '9:16', exact: true }).click();
+        const duration = dialog.getByRole('spinbutton', { name: '视频时长' });
+        await duration.fill('10');
+        await duration.press('Enter');
+        await page.keyboard.press('Escape');
+        await expect(settingsTrigger).toContainText('9:16');
+        await expect(settingsTrigger).toContainText('10 秒');
 
-      await expect.poll(async () => (
-        await runtime.api<{
+        await expect.poll(async () => (
+          await runtime.api<{
+            job: { state: Record<string, unknown> };
+          }>('GET', `/creator/jobs/${encodeURIComponent(created.job.id)}`)
+        ).job.state).toMatchObject({
+          prompt: '雨夜中的未来城市，镜头平稳向前推进',
+          provider: 'seedance',
+          model: 'doubao-seedance-2-5-260628',
+          size: '720x1280',
+          duration: 10,
+          currentStep: 1,
+          furthestStep: 1
+        });
+
+        const boxes: Record<
+          string,
+          { x: number; y: number; width: number; height: number }
+        > = {};
+        for (const [name, locator] of [
+          ['form', form],
+          ['settings', settingsTrigger],
+          ['model', form.getByRole('combobox', { name: '模型', exact: true })]
+        ] as const) {
+          const box = await locator.boundingBox();
+          expect(box, `${platform} 缺少 ${name} 尺寸目标`).not.toBeNull();
+          boxes[name] = {
+            x: Math.round(box!.x),
+            y: Math.round(box!.y),
+            width: Math.round(box!.width),
+            height: Math.round(box!.height)
+          };
+        }
+        const persisted = await runtime.api<{
           job: { state: Record<string, unknown> };
-        }>('GET', `/creator/jobs/${encodeURIComponent(created.job.id)}`)
-      ).job.state).toMatchObject({
-        prompt: '雨夜中的未来城市，镜头平稳向前推进',
-        provider: 'veo',
-        model: 'veo-3.1-generate-preview',
-        size: '720x1280',
-        duration: 8,
-        currentStep: 1,
-        furthestStep: 1
-      });
-      await expect(panel).toContainText('9:16 · 8s');
-
-      const boxes: Record<
-        string,
-        { x: number; y: number; width: number; height: number }
-      > = {};
-      for (const [name, locator] of [
-        ['workspace', workspace],
-        ['panel', panel],
-        ['provider', provider],
-        ['model', model],
-        ['format', format],
-        ['duration', duration]
-      ] as const) {
-        const box = await locator.boundingBox();
-        expect(box, `${platform} 缺少 ${name} 尺寸目标`).not.toBeNull();
-        boxes[name] = {
-          x: Math.round(box!.x),
-          y: Math.round(box!.y),
-          width: Math.round(box!.width),
-          height: Math.round(box!.height)
-        };
+        }>('GET', `/creator/jobs/${encodeURIComponent(created.job.id)}`);
+        results.push({
+          text: normalizeParityText(await form.innerText()),
+          boxes,
+          requests,
+          state: persisted.job.state
+        });
+      } finally {
+        await context.close();
       }
-      const persisted = await runtime.api<{
-        job: { state: Record<string, unknown> };
-      }>('GET', `/creator/jobs/${encodeURIComponent(created.job.id)}`);
-      results.push({
-        text: normalizeParityText(
-          `${await workspace.innerText()}\n${await panel.innerText()}`
-        ),
-        boxes,
-        requests,
-        state: persisted.job.state
-      });
-    } finally {
-      await context.close();
     }
+  } finally {
+    await runtime.api('DELETE', '/creator-services/config');
   }
 
   expect(results[1]!.text).toBe(results[0]!.text);
@@ -1852,7 +1880,8 @@ test('短视频脚本在 Browser/Desktop Bridge 下保持相同界面、请求�
       job: { id: string };
     }>('POST', '/creator/jobs', {
       projectId: runtime.projectId,
-      templateId: 'short-video-script'
+      templateId: 'short-video-script',
+      creationKey: `parity-short-video-script-${platform}`
     });
     const context = await browser.newContext({
       viewport: { width: 1280, height: 800 },
@@ -1880,16 +1909,19 @@ test('短视频脚本在 Browser/Desktop Bridge 下保持相同界面、请求�
         + `&jobId=${encodeURIComponent(created.job.id)}`
       );
 
-      const workspace = page.getByRole('region', { name: '短视频脚本生成器 操作区' });
-      const panel = page.getByRole('complementary', { name: 'OpenCreator' });
-      const topic = workspace.getByRole('textbox', { name: '短视频脚本主题或素材' });
-      const platformSelect = workspace.getByRole('combobox', { name: '发布平台或场景' });
-      const duration = workspace.getByRole('spinbutton', { name: '目标时长（秒）' });
-      const tone = workspace.getByRole('combobox', { name: '表达语气' });
+      const form = page.getByRole('form', { name: '短视频脚本生成', exact: true });
+      const topic = form.getByRole('textbox', { name: '创作主题或素材' });
       await topic.fill('第一次参与开源项目的真实过程');
+      const dialog = await openComposerSettings(page, '脚本设置');
+      const platformSelect = dialog.getByRole('combobox', { name: '发布平台' });
+      const tone = dialog.getByRole('combobox', { name: '脚本语气' });
+      const duration = dialog.getByRole('spinbutton', { name: '目标时长（秒）' });
       await selectChoice(platformSelect, 'bilibili');
       await duration.fill('90');
       await selectChoice(tone, 'professional');
+      await page.keyboard.press('Escape');
+      await expect(form.getByRole('button', { name: '脚本设置', exact: true }))
+        .toContainText('Bilibili');
 
       await expect.poll(async () => (
         await runtime.api<{
@@ -1907,12 +1939,9 @@ test('短视频脚本在 Browser/Desktop Bridge 下保持相同界面、请求�
         { x: number; y: number; width: number; height: number }
       > = {};
       for (const [name, locator] of [
-        ['workspace', workspace],
-        ['panel', panel],
+        ['form', form],
         ['topic', topic],
-        ['platform', platformSelect],
-        ['duration', duration],
-        ['tone', tone]
+        ['settings', form.getByRole('button', { name: '脚本设置', exact: true })]
       ] as const) {
         const box = await locator.boundingBox();
         expect(box, `${platform} 缺少 ${name} 尺寸目标`).not.toBeNull();
@@ -1927,9 +1956,7 @@ test('短视频脚本在 Browser/Desktop Bridge 下保持相同界面、请求�
         job: { state: Record<string, unknown> };
       }>('GET', `/creator/jobs/${encodeURIComponent(created.job.id)}`);
       results.push({
-        text: normalizeParityText(
-          `${await workspace.innerText()}\n${await panel.innerText()}`
-        ),
+        text: normalizeParityText(await form.innerText()),
         boxes,
         requests,
         state: persisted.job.state
@@ -1968,6 +1995,8 @@ test('视频切片在 Browser/Desktop Bridge 下保持相同界面、请求和�
     }>('POST', '/creator/jobs', {
       projectId: runtime.projectId,
       templateId: 'auto-clip',
+      templateVersion: 3,
+      creationKey: `parity-auto-clip-${platform}`,
       state: {
         sourceUrl: 'https://example.com/watch/opencreator-parity'
       }
@@ -1990,7 +2019,7 @@ test('视频切片在 Browser/Desktop Bridge 下保持相同界面、请求和�
         requests.push(
           `${request.method()} ${url.pathname
             .replace('/.opencreator/runtime', '')
-            .replace(encodeURIComponent(created.job.id), ':jobId')}`
+            .replace(created.job.id, '{jobId}')}`
         );
       });
       await page.goto(
@@ -1998,17 +2027,19 @@ test('视频切片在 Browser/Desktop Bridge 下保持相同界面、请求和�
         + `&jobId=${encodeURIComponent(created.job.id)}`
       );
 
-      const workspace = page.getByRole('region', { name: '视频切片 操作区' });
-      const panel = page.getByRole('complementary', { name: 'OpenCreator' });
-      await expect(workspace.getByRole('button', { name: '下一步：切片设置' }))
-        .toBeEnabled();
-      await workspace.getByRole('button', { name: '下一步：切片设置' }).click();
-      await selectChoice(workspace.getByRole('combobox', { name: '内容重点' }), 'viral');
-      await selectChoice(workspace.getByRole('combobox', { name: '目标时长' }), '30-60');
-      await workspace.getByRole('spinbutton', { name: '切片数量' }).fill('6');
-      await selectChoice(workspace.getByRole('combobox', { name: '输出画幅' }), '1:1');
-      await expect(workspace.getByLabel('任务摘要')).toContainText('传播潜力优先');
-      await expect(workspace.getByLabel('任务摘要')).toContainText('切片数量6');
+      const form = page.getByRole('form', { name: '视频切片', exact: true });
+      await expect(form.getByRole('textbox', { name: '视频链接', exact: true }))
+        .toHaveValue('https://example.com/watch/opencreator-parity');
+      await expect(form.getByRole('button', { name: '开始切片', exact: true })).toBeEnabled();
+      const dialog = await openComposerSettings(page, '切片设置');
+      const duration = dialog.getByRole('combobox', { name: '切片时长' });
+      const clipCount = dialog.getByRole('spinbutton', { name: '切片数量' });
+      await selectChoice(duration, '30-60');
+      await clipCount.fill('6');
+      await page.keyboard.press('Escape');
+      const settingsTrigger = form.getByRole('button', { name: '切片设置', exact: true });
+      await expect(settingsTrigger).toContainText('30-60 秒');
+      await expect(settingsTrigger).toContainText('6 个切片');
 
       await expect.poll(async () => (
         await runtime.api<{
@@ -2016,10 +2047,8 @@ test('视频切片在 Browser/Desktop Bridge 下保持相同界面、请求和�
         }>('GET', `/creator/jobs/${encodeURIComponent(created.job.id)}`)
       ).job.state).toMatchObject({
         sourceUrl: 'https://example.com/watch/opencreator-parity',
-        focus: 'viral',
         duration: '30-60',
-        clipCount: 6,
-        aspectRatio: '1:1'
+        clipCount: 6
       });
 
       const boxes: Record<
@@ -2027,10 +2056,8 @@ test('视频切片在 Browser/Desktop Bridge 下保持相同界面、请求和�
         { x: number; y: number; width: number; height: number }
       > = {};
       for (const [name, locator] of [
-        ['workspace', workspace],
-        ['panel', panel],
-        ['focus', workspace.getByRole('combobox', { name: '内容重点' })],
-        ['aspect-ratio', workspace.getByRole('combobox', { name: '输出画幅' })]
+        ['form', form],
+        ['settings', settingsTrigger]
       ] as const) {
         const box = await locator.boundingBox();
         expect(box, `${platform} 缺少 ${name} 尺寸目标`).not.toBeNull();
@@ -2045,9 +2072,7 @@ test('视频切片在 Browser/Desktop Bridge 下保持相同界面、请求和�
         job: { state: Record<string, unknown> };
       }>('GET', `/creator/jobs/${encodeURIComponent(created.job.id)}`);
       results.push({
-        text: normalizeParityText(
-          `${await workspace.innerText()}\n${await panel.innerText()}`
-        ),
+        text: normalizeParityText(await form.innerText()),
         boxes,
         requests,
         state: saved.job.state
@@ -2062,7 +2087,6 @@ test('视频切片在 Browser/Desktop Bridge 下保持相同界面、请求和�
   expect(normalizeParityRequests(results[1]!.requests))
     .toEqual(normalizeParityRequests(results[0]!.requests));
   expect(results[1]!.state).toEqual(results[0]!.state);
-  expect(results[0]!.requests).toContain('POST /creator/jobs/:jobId/actions');
 });
 
 test('第三方组件设置在 Browser/Desktop Bridge 下保持相同状态、尺寸和 Runtime 请求', async ({
@@ -2222,13 +2246,13 @@ test('工作台模块新建 Creator Job，刷新和最近项目精确恢复历�
   );
   await runtime.openApp(page);
   await page.goto(`${runtime.origin}/#/workbench`);
-  await expect(page.getByRole('heading', { name: '工作台' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /好，创作者$/ })).toBeVisible();
 
   await page.getByRole('button', { name: /^视频下载/ }).click();
   const input = page.getByRole('textbox', { name: '视频链接', exact: true });
   await expect(input).toBeVisible();
   await input.fill('https://www.youtube.com/watch?v=OpenCreatorDemo');
-  await page.getByRole('button', { name: '获取' }).click();
+  await page.getByRole('button', { name: '获取', exact: true }).click();
   await expect(page).toHaveURL(/#\/workbench\?tool=video-download&jobId=creator_job_/);
   const firstJobId = new URL(page.url()).hash.match(/jobId=([^&]+)/)?.[1];
   expect(firstJobId).toBeTruthy();
@@ -2254,7 +2278,7 @@ test('工作台模块新建 Creator Job，刷新和最近项目精确恢复历�
 
   await page.getByRole('button', { name: '添加链接', exact: true }).click();
   await input.fill('https://www.youtube.com/watch?v=OpenCreatorChild');
-  await page.getByRole('button', { name: '获取' }).click();
+  await page.getByRole('button', { name: '获取', exact: true }).click();
   await expect(page.getByRole('list', { name: '视频链接列表' }).getByRole('listitem')).toHaveCount(2);
   const children = await runtime.api<{ jobs: Array<{ state: Record<string, unknown> }> }>(
     'GET', `/creator/jobs?projectId=${encodeURIComponent(runtime.projectId)}`
@@ -2263,19 +2287,17 @@ test('工作台模块新建 Creator Job，刷新和最近项目精确恢复历�
     .toBe(decodeURIComponent(firstJobId!));
 
   await page.reload();
-  await expect(page.getByRole('heading', { name: '视频下载' })).toBeVisible();
   await expect(page.getByRole('list', { name: '视频链接列表' }).getByRole('listitem')).toHaveCount(2);
   await expect(page.getByRole('list', { name: '视频链接列表' }))
     .toContainText('youtube.com · OpenCreatorDemo');
 
-  await page.getByRole('region', { name: '视频下载 操作区' })
-    .getByRole('button', { name: '返回', exact: true })
-    .click();
+  await page.getByRole('button', { name: '返回', exact: true }).first().click();
+  await expect(page.getByRole('heading', { name: /好，创作者$/ })).toBeVisible();
   await page.getByRole('button', { name: /^视频下载/ }).click();
   await expect(page.getByRole('textbox', { name: '视频链接', exact: true })).toHaveValue('');
   await page.getByRole('textbox', { name: '视频链接', exact: true })
     .fill('https://www.youtube.com/watch?v=OpenCreatorSecond');
-  await page.getByRole('button', { name: '获取' }).click();
+  await page.getByRole('button', { name: '获取', exact: true }).click();
   await expect(page).toHaveURL(/#\/workbench\?tool=video-download&jobId=creator_job_/);
   const secondJobId = new URL(page.url()).hash.match(/jobId=([^&]+)/)?.[1];
   expect(secondJobId).toBeTruthy();
@@ -2288,7 +2310,12 @@ test('工作台模块新建 Creator Job，刷新和最近项目精确恢复历�
   }).toBe(3);
 
   await page.goto(`${runtime.origin}/#/projects`);
-  await page.getByRole('button', { name: '打开项目 youtube.com · OpenCreatorDemo' }).click();
+  await page.getByRole('group', { name: '生成类型' })
+    .getByRole('button', { name: '视频', exact: true }).click();
+  const historyCard = page.locator('.dashboard-generation-result-card')
+    .filter({ hasText: 'youtube.com · OpenCreatorDemo' }).first();
+  await expect(historyCard).toBeVisible();
+  await historyCard.getByRole('button', { name: /^打开/ }).click();
   await expect(page).toHaveURL(new RegExp(`jobId=${firstJobId}`));
   await expect(page.getByRole('list', { name: '视频链接列表' }).getByRole('listitem')).toHaveCount(2);
   await expect(page.getByRole('list', { name: '视频链接列表' }))
@@ -2299,52 +2326,74 @@ test('图像生成在桌面和移动视口创建、持久化并从项目中心�
   page,
   runtime
 }) => {
-  await runtime.openApp(page);
-  await page.goto(`${runtime.origin}/#/workbench`);
-  await expect(page.getByRole('heading', { name: '工作台' })).toBeVisible();
-  await page.getByRole('button', { name: /^图像生成/ }).click();
+  const config = createDefaultCreatorServicesConfig();
+  config.image.provider = 'openai';
+  config.image.openai.apiKey = 'parity-image-key';
+  config.image.openai.model = 'gpt-image-2';
+  await runtime.api('PATCH', '/creator-services/config', config);
+  try {
+    await runtime.openApp(page);
+    await page.goto(`${runtime.origin}/#/workbench`);
+    await expect(page.getByRole('heading', { name: /好，创作者$/ })).toBeVisible();
+    await page.getByRole('button', { name: /^图像生成/ }).click();
 
-  const prompt = '一间明亮的现代创意工作室，清晨自然光，真实摄影';
-  await page.getByRole('textbox', { name: '提示词' }).fill(prompt);
-  await expect(page).toHaveURL(/#\/workbench\?tool=image-generation&jobId=creator_job_/);
-  await expect(page.getByRole('combobox', { name: '模型', exact: true })).toHaveValue('本机 Codex 生图');
-  await expect(page.getByRole('radio', { name: '4 张', exact: true })).toHaveCount(0);
-  await page.getByRole('combobox', { name: '模型', exact: true }).click();
-  await page.getByRole('option', { name: 'GPT Image', exact: true }).click();
-  await selectChoice(page.getByRole('combobox', { name: '图片画幅' }), '3:2');
-  await selectChoice(page.getByRole('combobox', { name: '图片质量' }), 'high');
-  await page.getByRole('radio', { name: '4 张', exact: true }).click();
+    const form = page.getByRole('form', { name: '图像生成', exact: true });
+    const prompt = '一间明亮的现代创意工作室，清晨自然光，真实摄影';
+    await form.getByRole('textbox', { name: '提示词' }).fill(prompt);
+    await expect(page).toHaveURL(/#\/workbench\?tool=image-generation&jobId=creator_job_/);
+    await expect(form.getByRole('combobox', { name: '模型', exact: true })).toHaveValue('本地生图服务');
+    const dialog = await openComposerSettings(page, '图片设置');
+    const format = dialog.getByRole('radiogroup', { name: '图片画幅' });
+    const quality = dialog.getByRole('radiogroup', { name: '图片质量' });
+    const count = dialog.getByRole('radiogroup', { name: '生成数量' });
+    await format.getByRole('radio', { name: '3:2', exact: true }).click();
+    await quality.getByRole('radio', { name: '高清', exact: true }).click();
+    await count.getByRole('radio', { name: '4 张', exact: true }).click();
+    await page.keyboard.press('Escape');
 
-  const jobId = new URL(page.url()).hash.match(/jobId=([^&]+)/)?.[1];
-  expect(jobId).toBeTruthy();
-  await expect.poll(async () => {
-    const response = await runtime.api<{
-      job: { state: Record<string, unknown> };
-    }>('GET', `/creator/jobs/${decodeURIComponent(jobId!)}`);
-    return response.job.state;
-  }).toMatchObject({
-    prompt,
-    provider: 'openai',
-    aspectRatio: '3:2',
-    modelQuality: 'high',
-    candidateCount: 4
-  });
-  expect(runtime.readInvocationCount()).toBe(0);
+    const jobId = new URL(page.url()).hash.match(/jobId=([^&]+)/)?.[1];
+    expect(jobId).toBeTruthy();
+    await expect.poll(async () => {
+      const response = await runtime.api<{
+        job: { state: Record<string, unknown> };
+      }>('GET', `/creator/jobs/${decodeURIComponent(jobId!)}`);
+      return response.job.state;
+    }).toMatchObject({
+      prompt,
+      aspectRatio: '3:2',
+      modelQuality: 'high',
+      candidateCount: 4
+    });
+    expect(runtime.readInvocationCount()).toBe(0);
 
-  await page.reload();
-  await expect(page.getByRole('heading', { name: '图像生成' })).toBeVisible();
-  await expect(page.getByRole('combobox', { name: '图片画幅' })).toHaveAttribute('data-value', '3:2');
-  await expect(page.getByRole('combobox', { name: '图片质量' })).toHaveAttribute('data-value', 'high');
-  await expect(page.getByRole('radio', { name: '4 张', exact: true })).toBeChecked();
+    const expectRestoredSettings = async () => {
+      const restoredDialog = await openComposerSettings(page, '图片设置');
+      await expect(restoredDialog.getByRole('radiogroup', { name: '图片画幅' })
+        .getByRole('radio', { name: '3:2', exact: true })).toHaveAttribute('aria-checked', 'true');
+      await expect(restoredDialog.getByRole('radiogroup', { name: '图片质量' })
+        .getByRole('radio', { name: '高清', exact: true })).toHaveAttribute('aria-checked', 'true');
+      await expect(restoredDialog.getByRole('radiogroup', { name: '生成数量' })
+        .getByRole('radio', { name: '4 张', exact: true })).toHaveAttribute('aria-checked', 'true');
+      await page.keyboard.press('Escape');
+    };
 
-  await page.goto(`${runtime.origin}/#/projects`);
-  await page.getByRole('tab', { name: '图像设计' }).click();
-  await page.getByRole('button', { name: `打开项目 ${prompt}` }).click();
-  await expect(page).toHaveURL(new RegExp(`jobId=${jobId}`));
-  await expect(page.getByRole('heading', { name: '图像生成' })).toBeVisible();
-  await expect(page.getByRole('combobox', { name: '图片画幅' })).toHaveAttribute('data-value', '3:2');
-  await expect(page.getByRole('combobox', { name: '图片质量' })).toHaveAttribute('data-value', 'high');
-  await expect(page.getByRole('radio', { name: '4 张', exact: true })).toBeChecked();
+    await page.reload();
+    await expect(page.getByRole('form', { name: '图像生成', exact: true })).toBeVisible();
+    await expectRestoredSettings();
+
+    await page.goto(`${runtime.origin}/#/projects`);
+    await page.getByRole('group', { name: '生成类型' })
+      .getByRole('button', { name: '图像', exact: true }).click();
+    const historyCard = page.locator('.dashboard-generation-result-card')
+      .filter({ hasText: prompt }).first();
+    await expect(historyCard).toBeVisible();
+    await historyCard.getByRole('button', { name: /^打开/ }).click();
+    await expect(page).toHaveURL(new RegExp(`jobId=${jobId}`));
+    await expect(page.getByRole('form', { name: '图像生成', exact: true })).toBeVisible();
+    await expectRestoredSettings();
+  } finally {
+    await runtime.api('DELETE', '/creator-services/config');
+  }
 });
 
 test('封面生成在桌面和移动视口保持可操作并从项目中心恢复 Creator Job', async ({
@@ -2353,17 +2402,20 @@ test('封面生成在桌面和移动视口保持可操作并从项目中心恢�
 }) => {
   await runtime.openApp(page);
   await page.goto(`${runtime.origin}/#/workbench`);
-  await expect(page.getByRole('heading', { name: '工作台' })).toBeVisible();
-  await page.getByRole('tab', { name: '全部', exact: true }).click();
+  await expect(page.getByRole('heading', { name: /好，创作者$/ })).toBeVisible();
+  await page.getByRole('tab', { name: '图像创作', exact: true }).click();
   await page.getByRole('button', { name: /^封面生成/ }).click();
 
-  const workspace = page.getByRole('region', { name: '封面生成 操作区' });
+  const form = page.getByRole('form', { name: '封面生成', exact: true });
   const prompt = '人物主体清晰，明亮工作室，高对比构图，不生成文字';
-  await workspace.getByRole('textbox', { name: '内容与补充要求' }).fill(prompt);
+  await form.getByRole('textbox', { name: '封面内容要求' }).fill(prompt);
   await expect(page).toHaveURL(/#\/workbench\?tool=cover-generator&jobId=creator_job_/);
-  await workspace.getByRole('button', { name: '继续', exact: true }).click();
-  await workspace.getByRole('radio', { name: '9:16', exact: true }).click();
-  await workspace.getByRole('radio', { name: '高清', exact: true }).click();
+  const dialog = await openComposerSettings(page, '封面设置');
+  await dialog.getByRole('radiogroup', { name: '封面画幅' })
+    .getByRole('radio', { name: '9:16', exact: true }).click();
+  await dialog.getByRole('radiogroup', { name: '生成质量' })
+    .getByRole('radio', { name: '高清', exact: true }).click();
+  await page.keyboard.press('Escape');
 
   const jobId = new URL(page.url()).hash.match(/jobId=([^&]+)/)?.[1];
   expect(jobId).toBeTruthy();
@@ -2380,29 +2432,39 @@ test('封面生成在桌面和移动视口保持可操作并从项目中心恢�
     state: {
       prompt,
       ratio: '9:16',
-      quality: 'high',
-      currentStep: 1,
-      furthestStep: 1
+      quality: 'high'
     }
   });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
     await page.evaluate(() => window.innerWidth)
   );
 
+  const expectRestoredSettings = async () => {
+    const restoredDialog = await openComposerSettings(page, '封面设置');
+    await expect(restoredDialog.getByRole('radiogroup', { name: '封面画幅' })
+      .getByRole('radio', { name: '9:16', exact: true })).toHaveAttribute('aria-checked', 'true');
+    await expect(restoredDialog.getByRole('radiogroup', { name: '生成质量' })
+      .getByRole('radio', { name: '高清', exact: true })).toHaveAttribute('aria-checked', 'true');
+    await page.keyboard.press('Escape');
+  };
+
   await page.reload();
-  await expect(page.getByRole('heading', { name: '封面生成' })).toBeVisible();
-  await expect(page.getByRole('radio', { name: '9:16', exact: true })).toBeChecked();
-  await expect(page.getByRole('radio', { name: '高清', exact: true })).toBeChecked();
+  await expect(page.getByRole('form', { name: '封面生成', exact: true })).toBeVisible();
+  await expectRestoredSettings();
 
   await page.goto(`${runtime.origin}/#/projects`);
-  await page.getByRole('tab', { name: '图像设计' }).click();
-  await page.getByRole('button', { name: `打开项目 ${prompt}` }).click();
+  await page.getByRole('group', { name: '生成类型' })
+    .getByRole('button', { name: '图像', exact: true }).click();
+  const historyCard = page.locator('.dashboard-generation-result-card')
+    .filter({ hasText: prompt }).first();
+  await expect(historyCard).toBeVisible();
+  await historyCard.getByRole('button', { name: /^打开/ }).click();
   await expect(page).toHaveURL(new RegExp(`jobId=${jobId}`));
-  await expect(page.getByRole('heading', { name: '封面生成' })).toBeVisible();
-  await expect(page.getByRole('radio', { name: '9:16', exact: true })).toBeChecked();
+  await expect(page.getByRole('form', { name: '封面生成', exact: true })).toBeVisible();
+  await expectRestoredSettings();
 });
 
-test('Creator Preset 在 Browser/Desktop Bridge 下创建相同工作台状态', async ({
+test('创作应用目录在 Browser/Desktop Bridge 下创建相同图像 Creator Job', async ({
   browser,
   runtime
 }, testInfo) => {
@@ -2452,29 +2514,21 @@ test('Creator Preset 在 Browser/Desktop Bridge 下创建相同工作台状态',
     try {
       await runtime.openApp(page);
       await page.goto(`${runtime.origin}/#/new`);
-      await expect(page.getByRole('heading', { name: '精选模板' })).toBeVisible();
-      await expect(page.getByText('需要帮你做点什么')).toHaveCount(0);
-      await expect(page.getByRole('textbox', { name: '输入任务' })).toHaveCount(0);
+      await expect(page.getByRole('heading', { name: /好，创作者$/ })).toBeVisible();
+      await expect(page.getByText('需要帮你做点什么')).toBeVisible();
       await expect(page.getByRole('tab', { name: '推荐' }))
         .toHaveAttribute('aria-selected', 'true');
       await expect(page.getByRole('tab', { name: '视频创作' })).toBeVisible();
-      await expect(page.getByRole('tab', { name: '图像设计' })).toBeVisible();
-      await page.getByRole('tab', { name: '图像设计' }).click();
-      const presetButton = page.getByRole('button', {
-        name: '查看食物爆炸拆解信息图模板详情'
-      });
-      await expect(presetButton).toHaveText('食物爆炸拆解信息图');
-      await presetButton.scrollIntoViewIfNeeded();
-      const cover = presetButton.locator('img');
-      await expect.poll(async () => cover.evaluate(image => ({
-        complete: image.complete,
-        width: image.naturalWidth
-      }))).toEqual({ complete: true, width: 1280 });
-      const home = page.locator('.creator-dashboard');
+      await expect(page.getByRole('tab', { name: '图像创作' })).toBeVisible();
+      await page.getByRole('tab', { name: '图像创作' }).click();
+      const directory = page.getByRole('region', { name: '创作应用' });
+      const imageButton = directory.getByRole('button', { name: /^图像生成/ });
+      await expect(imageButton).toBeVisible();
+      await imageButton.scrollIntoViewIfNeeded();
       const boxes: Record<string, { width: number; height: number }> = {};
       for (const [name, locator] of [
-        ['categories', page.getByRole('tablist', { name: '创作模板分类' })],
-        ['first-template', presetButton]
+        ['categories', page.getByRole('tablist', { name: '应用分类' })],
+        ['image-card', imageButton]
       ] as const) {
         const box = await locator.boundingBox();
         expect(box).not.toBeNull();
@@ -2484,12 +2538,14 @@ test('Creator Preset 在 Browser/Desktop Bridge 下创建相同工作台状态',
         };
       }
       const homeSnapshot = {
-        text: normalizeParityText(await home.innerText()),
+        text: normalizeParityText(await directory.innerText()),
         boxes
       };
 
-      await presetButton.click();
-      await page.getByRole('button', { name: '使用此模板', exact: true }).click();
+      await imageButton.click();
+      const form = page.getByRole('form', { name: '图像生成', exact: true });
+      const prompt = '一间明亮的现代创意工作室，清晨自然光，真实摄影';
+      await form.getByRole('textbox', { name: '提示词' }).fill(prompt);
       await expect(page).toHaveURL(/#\/workbench\?tool=image-generation&jobId=/);
       const route = new URL(page.url()).hash.slice(1);
       const jobId = new URL(route, runtime.origin).searchParams.get('jobId');
@@ -2505,10 +2561,6 @@ test('Creator Preset 在 Browser/Desktop Bridge 下创建相同工作台状态',
           stages: unknown[];
         };
       }>('GET', `/creator/jobs/${encodeURIComponent(jobId!)}`);
-      const workspace = page.getByRole('region', { name: /图像生成\s*操作区/ });
-      const panel = page.getByRole('complementary', { name: 'OpenCreator' });
-      await expect(workspace).toBeVisible();
-      await expect(panel).toBeVisible();
 
       results.push({
         home: homeSnapshot,
@@ -2517,9 +2569,7 @@ test('Creator Preset 在 Browser/Desktop Bridge 下创建相同工作台状态',
           creationKey: '{creationKey}'
         },
         route: route.replace(jobId!, '{jobId}'),
-        text: normalizeParityText(
-          `${await workspace.innerText()}\n${await panel.innerText()}`
-        ),
+        text: normalizeParityText(await form.innerText()),
         job: {
           templateId: response.job.templateId,
           templateVersion: response.job.templateVersion,
@@ -2543,16 +2593,9 @@ test('Creator Preset 在 Browser/Desktop Bridge 下创建相同工作台状态',
     templateId: 'image-generation',
     templateVersion: 2,
     status: 'draft',
-    presetOrigin: {
-      module: 'image-generation',
-      id: 'exploded-food-infographic',
-      version: 1,
-      locale: 'zh-CN',
-      title: '食物爆炸拆解信息图'
-    },
+    presetOrigin: null,
     state: {
-      prompt: expect.stringContaining('创建超写实的塔可'),
-      size: '1024x1024'
+      prompt: '一间明亮的现代创意工作室，清晨自然光，真实摄影'
     },
     stages: []
   });

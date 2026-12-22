@@ -75,6 +75,17 @@ describe('KrillinAI auto clip workspace', () => {
     expect(onGenerated).toHaveBeenCalledOnce();
   });
 
+  it('persists clip duration and count as soon as they change', () => {
+    render(<AutoClipWorkspaceV3 embedded onBack={() => undefined} />);
+    fireEvent.click(screen.getByRole('button', { name: '切片设置' }));
+    fireEvent.change(screen.getByRole('spinbutton', { name: '切片数量' }), { target: { value: '6' } });
+    fireEvent.click(screen.getByRole('combobox', { name: '切片时长' }));
+    fireEvent.click(screen.getByRole('option', { name: '30-60 秒' }));
+
+    expect(sessionRef.current?.updateDraft).toHaveBeenCalledWith({ clipCount: 6 });
+    expect(sessionRef.current?.updateDraft).toHaveBeenCalledWith({ duration: '30-60' });
+  });
+
   it('only opens completed jobs in the result editor', async () => {
     sessionRef.current = {
       ...sessionRef.current,

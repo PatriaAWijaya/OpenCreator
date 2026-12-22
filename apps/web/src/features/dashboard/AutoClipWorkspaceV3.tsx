@@ -302,13 +302,13 @@ export default function AutoClipWorkspaceV3(props: {
                 >
                   <label className="creator-tool-field video-translation-field">
                     <span>{l('切片时长', 'Clip duration')}</span>
-                    <NativeSelect aria-label={l('切片时长', 'Clip duration')} value={duration} disabled={recovering} onChange={event => setDuration(event.target.value as ClipDuration)}>
+                    <NativeSelect aria-label={l('切片时长', 'Clip duration')} value={duration} disabled={recovering} onChange={event => { const value = event.target.value as ClipDuration; setDuration(value); session?.updateDraft({ duration: value }); }}>
                       {durations.map(value => <option key={value} value={value}>{value} {l('秒', 'sec')}</option>)}
                     </NativeSelect>
                   </label>
                   <label className="creator-tool-field video-translation-field">
                     <span>{l('切片数量', 'Number of clips')}</span>
-                    <input aria-label={l('切片数量', 'Number of clips')} type="number" min={1} max={20} step={1} value={clipCount} readOnly={recovering} onChange={event => setClipCount(readCount(Number(event.target.value)))} />
+                    <input aria-label={l('切片数量', 'Number of clips')} type="number" min={1} max={20} step={1} value={clipCount} readOnly={recovering} onChange={event => { const value = readCount(Number(event.target.value)); setClipCount(value); session?.updateDraft({ clipCount: value }); }} />
                   </label>
                 </DashboardVideoTranslationSettings>
                 <div className="image-generation-submit-row">
