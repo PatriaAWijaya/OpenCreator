@@ -1986,7 +1986,7 @@ func (s *YouTubeSubtitleService) writeSrtBlocksToFile(blocks []*util.SrtBlock, s
 		// 写入文本内容 - 双语显示：目标语言在上，原语言在下
 		var textContent strings.Builder
 		if block.TargetLanguageSentence != "" {
-			textContent.WriteString(block.TargetLanguageSentence)
+			textContent.WriteString(wrapTargetSubtitleLines(block.TargetLanguageSentence))
 			if block.OriginLanguageSentence != "" {
 				textContent.WriteString("\n")
 				textContent.WriteString(block.OriginLanguageSentence)
@@ -2034,7 +2034,7 @@ func (s *YouTubeSubtitleService) writeTargetLanguageSrtFile(blocks []*util.SrtBl
 
 		// 只写入目标语言文本
 		if block.TargetLanguageSentence != "" {
-			_, err = file.WriteString(block.TargetLanguageSentence + "\n\n")
+			_, err = file.WriteString(wrapTargetSubtitleLines(block.TargetLanguageSentence) + "\n\n")
 			if err != nil {
 				return err
 			}
@@ -2113,6 +2113,25 @@ func (s *YouTubeSubtitleService) formatTimeForSrt(timeInSeconds float64) string 
 	return fmt.Sprintf("%02d:%02d:%02d,%03d", hours, minutes, seconds, milliseconds)
 }
 
+// wrapTargetSubtitleLines wraps an overlong retained translation inside its
+// original cue. Bounded recovery may deliver a complete single-line fallback
+// whose target exceeds the current display limit; wrapping at export keeps
+// the cue timing and the full text while each displayed line fits the limit
+// in force at export time. Source text is never wrapped here.
+func wrapTargetSubtitleLines(text string) string {
+	limit := subtitleTargetLimit()
+	length := subtitleTargetLength(text)
+	if limit < 1 || length <= limit {
+		return text
+	}
+	parts := (length + limit - 1) / limit
+	lines, ok := mechanicallySplitText(text, parts, limit)
+	if !ok {
+		return text
+	}
+	return strings.Join(lines, "\n")
+}
+
 // writeBilingualSrtFile 生成双语字幕文件，支持配置目标语言在上或在下
 func (s *YouTubeSubtitleService) writeBilingualSrtFile(blocks []*util.SrtBlock, srtFile string, targetLanguageFirst bool) error {
 	file, err := os.Create(srtFile)
@@ -2139,7 +2158,7 @@ func (s *YouTubeSubtitleService) writeBilingualSrtFile(blocks []*util.SrtBlock, 
 		if targetLanguageFirst {
 			// 目标语言在上
 			if block.TargetLanguageSentence != "" {
-				textContent.WriteString(block.TargetLanguageSentence)
+				textContent.WriteString(wrapTargetSubtitleLines(block.TargetLanguageSentence))
 				if block.OriginLanguageSentence != "" {
 					textContent.WriteString("\n")
 					textContent.WriteString(block.OriginLanguageSentence)
@@ -2153,10 +2172,10 @@ func (s *YouTubeSubtitleService) writeBilingualSrtFile(blocks []*util.SrtBlock, 
 				textContent.WriteString(block.OriginLanguageSentence)
 				if block.TargetLanguageSentence != "" {
 					textContent.WriteString("\n")
-					textContent.WriteString(block.TargetLanguageSentence)
+					textContent.WriteString(wrapTargetSubtitleLines(block.TargetLanguageSentence))
 				}
 			} else if block.TargetLanguageSentence != "" {
-				textContent.WriteString(block.TargetLanguageSentence)
+				textContent.WriteString(wrapTargetSubtitleLines(block.TargetLanguageSentence))
 			}
 		}
 
@@ -3585,7 +3604,7 @@ func (s *YouTubeSubtitleService) writeShortSubtitleFile(
 	}
 	for _, block := range srtBlocks {
 		if block.TargetLanguageSentence != "" {
-			if err := writeCue(block.Timestamp, block.TargetLanguageSentence); err != nil {
+			if err := writeCue(block.Timestamp, wrapTargetSubtitleLines(block.TargetLanguageSentence)); err != nil {
 				return err
 			}
 		}

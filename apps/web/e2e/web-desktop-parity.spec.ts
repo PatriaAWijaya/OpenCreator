@@ -474,7 +474,7 @@ test('本地字幕导入在 Browser/Desktop Bridge 下保持相同命令和界�
       await expect(group.getByText(/本地导入 · local.srt/)).toBeVisible();
       await expect(page.getByRole('combobox', { name: '源语言', exact: true })).toBeVisible();
       await page.keyboard.press('Escape');
-      await expect(page.getByRole('form', { name: '视频翻译' }).getByRole('button', { name: '开始翻译' })).toBeVisible();
+      await expect(page.getByRole('region', { name: '视频翻译操作区' }).getByRole('button', { name: '开始翻译' }).first()).toBeVisible();
       const stored = await runtime.api<{ job: { artifacts: Array<{ kind: string; metadata: unknown }> } }>('GET', `/creator/jobs/${created.job.id}`);
       results.push({ text: await group.innerText(), box: await group.boundingBox(), input: action.input, artifacts: stored.job.artifacts.map(a => ({ kind: a.kind, metadata: a.metadata })) });
     } finally { await context.close(); }

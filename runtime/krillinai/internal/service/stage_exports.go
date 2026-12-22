@@ -8,7 +8,17 @@ import (
 	"krillin-ai/internal/types"
 	pkgimage "krillin-ai/pkg/image"
 	"krillin-ai/pkg/util"
+	"strings"
 )
+
+func hasUntranslatedMarker(target string) bool {
+	for _, marker := range []string{"[待翻译]", "[待翻譯]", "[未翻訳]", "[Untranslated]"} {
+		if strings.HasPrefix(strings.TrimSpace(target), marker) {
+			return true
+		}
+	}
+	return false
+}
 
 var ErrYouTubeSubtitleServiceNotInitialized = errors.New("youtube subtitle service not initialized")
 var ErrImageClientNotInitialized = errors.New("image client not initialized")
@@ -20,7 +30,20 @@ func (s Service) TranslateSubtitleBlocks(ctx context.Context, blocks []*util.Srt
 	if s.YouTubeSubtitleSrv == nil || s.YouTubeSubtitleSrv.translator == nil {
 		return nil, ErrYouTubeSubtitleServiceNotInitialized
 	}
-	return s.YouTubeSubtitleSrv.translator.withTranslationRecovery(p.TaskBasePath, p.TaskPtr).BatchTranslateSrtBlocks(ctx, blocks, string(p.OriginLanguage), string(p.TargetLanguage), p.TaskPtr)
+	translated, err := s.YouTubeSubtitleSrv.translator.withTranslationRecovery(p.TaskBasePath, p.TaskPtr).BatchTranslateSrtBlocks(ctx, blocks, string(p.OriginLanguage), string(p.TargetLanguage), p.TaskPtr)
+	if err != nil {
+		return nil, err
+	}
+	// Imported-subtitle callers treat a marked-untranslated fallback as a
+	// failed translation, unlike file-export routes that deliver the marked
+	// cue so completed work is not lost.
+	for _, block := range translated {
+		target := block.TargetLanguageSentence
+		if target == "" || hasUntranslatedMarker(target) {
+			return nil, errors.New("imported subtitle translation failed: a sentence could not be translated")
+		}
+	}
+	return translated, nil
 }
 
 type DownloadMediaResult struct {

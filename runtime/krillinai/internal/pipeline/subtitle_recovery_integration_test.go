@@ -39,7 +39,9 @@ func TestSubtitleRecoveryIntegration(t *testing.T) {
 					}
 					_ = json.NewDecoder(r.Body).Decode(&request)
 					content, _ := json.Marshal(map[string]any{"sentences": []any{map[string]any{"sentence_id": "1", "target_text": target, "segments": []any{map[string]string{"source": "Hello.", "target": target}}}}})
-					if strings.HasPrefix(request.Messages[len(request.Messages)-1].Content, "检查以下") {
+					if strings.Contains(request.Messages[len(request.Messages)-1].Content, "Extract a small video-specific glossary") {
+						content = []byte(`{"terms":[]}`)
+					} else if strings.HasPrefix(request.Messages[len(request.Messages)-1].Content, "检查以下") {
 						content = []byte(`{"corrections":[]}`)
 					} else {
 						calls.Add(1)

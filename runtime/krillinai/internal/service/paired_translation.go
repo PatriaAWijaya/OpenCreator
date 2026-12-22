@@ -326,10 +326,31 @@ func (t *Translator) translatePairedSentencesWithTimings(ctx context.Context, te
 	resolved := make(map[string]pairedSentence)
 	committed := 0
 	committedInputs := 0
+	// Progress is reported per completed input batch, out of order: a later
+	// batch finishing first advances progress immediately, but sentences inside
+	// one in-flight batch are not counted until that batch resolves as a whole.
+	reportedProgress := -1
 	report := func() {
+		completed := 0
+		for _, input := range inputs {
+			batchComplete := len(input.Sentences) > 0
+			for _, source := range input.Sentences {
+				if _, exists := resolved[source.ID]; !exists {
+					batchComplete = false
+					break
+				}
+			}
+			if batchComplete {
+				completed += len(input.Sentences)
+			}
+		}
+		if completed == reportedProgress {
+			return
+		}
+		reportedProgress = completed
 		for _, callback := range onProgress {
 			if callback != nil && len(texts) > 0 {
-				callback(len(resolved), len(texts))
+				callback(completed, len(texts))
 			}
 		}
 	}
@@ -378,7 +399,10 @@ func (t *Translator) translatePairedSentencesWithTimings(ctx context.Context, te
 		for _, source := range input.Sentences {
 			if cached, exists := checkpoint.sentences[source.ID]; exists {
 				if recovered, ok := t.recoverPairedSentence(cached, source, originLang, targetLang); ok {
-					if pairedSentenceWithinLimit(recovered, limit) {
+					if pairedSentenceWithinLimit(recovered, limit) || recovered.LayoutFallback {
+						// A checkpoint already marked as a layout fallback was delivered
+						// as a complete single line after bounded recovery; changing the
+						// display limit must not retranslate or mechanically re-cut it.
 						resolved[source.ID] = recovered
 						continue
 					}
@@ -570,7 +594,7 @@ func (t *Translator) parsePairedTranslation(response string, input pairedTransla
 	}
 	for _, sentence := range result {
 		for j := 0; j+1 < len(sentence.Source); j++ {
-			if subtitleBoundarySplitsSubject(sentence.Source[j], sentence.Source[j+1], input.MaxTargetChars) ||
+			if subtitleBoundarySplitsSubject(sentence.Source[j], sentence.Source[j+1], input.MaxTargetChars) &&
 				subtitleBoundarySplitsSubject(sentence.Target[j], sentence.Target[j+1], input.MaxTargetChars) {
 				issues = append(issues, fmt.Errorf("句子%s第%d与%d段拆开了主语和谓语；请将悬在上一段末尾的主语移到下一段，并同步调整原译配对。优先完整意群，不要为了均衡长度保留生硬边界", sentence.ID, j+1, j+2))
 			}

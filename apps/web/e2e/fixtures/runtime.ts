@@ -485,9 +485,21 @@ export async function stubVideoDownloadProbe(page: Page, runtime: RuntimeFixture
   function withProbe(job: CreatorJob): CreatorJob {
     if (!completedProbes.has(job.id)) return job;
     const url = String(job.state.sourceUrl);
+    const probeStage = [...job.stages].reverse().find(stage => stage.stageId === 'probe');
     return {
       ...job,
       revision: job.revision + 1,
+      // A completed external probe also succeeds its stage run; the history
+      // auto-open transition keys off that succeeded stage.
+      stages: probeStage === undefined ? [...job.stages, {
+        id: `${job.id}-probe-stage`, jobId: job.id, stageId: 'probe', executor: 'local',
+        status: 'succeeded' as const, dispatchStatus: 'finished' as const,
+        claimOwner: null, claimExpiresAt: null, attempt: 1, idempotencyKey: null,
+        scopeKey: null, inputFingerprint: null, progress: {}, errorCode: null,
+        errorMessage: null, startedAt: job.createdAt, finishedAt: job.updatedAt
+      }] : job.stages.map(stage => stage.id === probeStage.id
+        ? { ...stage, status: 'succeeded' as const, finishedAt: stage.finishedAt ?? job.updatedAt }
+        : stage),
       artifacts: [...job.artifacts, {
         id: `${job.id}-probe`, jobId: job.id, kind: 'download_probe', version: 1,
         status: 'completed', path: null, scopeKey: null, inputFingerprint: null,

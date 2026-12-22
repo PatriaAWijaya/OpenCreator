@@ -145,7 +145,9 @@ export default function VideoDownloadBatchWorkspace(props: ComponentProps<typeof
 
   async function addLink() {
     if (busyRef.current || loading) return;
-    if (!requireGenerationAccess()) return;
+    // Probing and downloading a public link is a local service, like the
+    // embedded composer analyze path; it must not require official-model sign-in.
+    if (!requireGenerationAccess(true)) return;
     const parsed = parseDownloadLink(linksText);
     if (parsed.error) {
       setError(linkError(parsed.error));

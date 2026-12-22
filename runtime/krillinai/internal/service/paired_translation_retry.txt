@@ -5,7 +5,9 @@ Authoritative texts:
 - If target_text is present in Input JSON, preserve that FULL translation verbatim, including punctuation. This requirement overrides any generic validation advice suggesting that target_text can be rewritten. Only move segmentation boundaries; do not translate again or change wording.
 - The previous-response excerpt below may be truncated. It is only a diagnostic reference, NEVER a complete draft or a substitute for either authoritative text.
 
-Validation issues to fix:
+The previous response failed local validation.
+
+Validation issues:
 {{ISSUES}}
 
 Repair the actual defect:

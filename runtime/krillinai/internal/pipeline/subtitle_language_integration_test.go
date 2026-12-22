@@ -41,7 +41,6 @@ func TestCatalogSourceTranslationIntegration(t *testing.T) {
 			target := []string{"测试译文2026。", "测试译文52。"}
 			var calls atomic.Int32
 			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-				calls.Add(1)
 				var request struct {
 					Model    string                     `json:"model"`
 					Messages []struct{ Content string } `json:"messages"`
@@ -51,6 +50,13 @@ func TestCatalogSourceTranslationIntegration(t *testing.T) {
 					http.Error(w, "invalid LLM request", http.StatusBadRequest)
 					return
 				}
+				if strings.Contains(request.Messages[1].Content, "Extract a small video-specific glossary") {
+					// Terminology extraction is a separate request, not a translation call.
+					w.Header().Set("Content-Type", "application/json")
+					_ = json.NewEncoder(w).Encode(map[string]any{"id": "local-catalog-test", "choices": []map[string]any{{"finish_reason": "stop", "message": map[string]string{"role": "assistant", "content": `{"terms":[]}`}}}})
+					return
+				}
+				calls.Add(1)
 				_, payload, found := strings.Cut(request.Messages[1].Content, "Input JSON:\n")
 				var input struct {
 					SourceLanguage string `json:"source_language"`

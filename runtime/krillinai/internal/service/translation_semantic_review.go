@@ -72,7 +72,18 @@ func (t *Translator) segmentSemanticCorrection(ctx context.Context, input paired
 		}
 		parsed, err := t.parsePairedTranslation(response, input, originLang, targetLang)
 		if err == nil {
-			return parsed[0], true
+			// Layout recovery is only invoked when the frozen correction does
+			// not fit the display limit, so a segment that merely fits the
+			// wider acceptance tolerance has not actually been segmented.
+			for i := range parsed[0].Source {
+				if subtitleTargetLength(parsed[0].Source[i]) > input.MaxTargetChars || subtitleTargetLength(parsed[0].Target[i]) > input.MaxTargetChars {
+					err = fmt.Errorf("句子%s第%d段仍超过显示上限%d，必须继续拆分", parsed[0].ID, i+1, input.MaxTargetChars)
+					break
+				}
+			}
+			if err == nil {
+				return parsed[0], true
+			}
 		}
 		feedback = "\n\n" + strings.NewReplacer(
 			"{{ISSUES}}", subtitleTextPreview(err.Error(), 3500),
