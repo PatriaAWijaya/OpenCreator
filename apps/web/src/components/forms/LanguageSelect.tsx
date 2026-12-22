@@ -150,7 +150,7 @@ export default function LanguageSelect(props: {
       transform: position.above ? 'translateY(-100%)' : undefined
     }}>
       <div id={listId} role="listbox" aria-label={props.label}>
-        {filtered.map((option, index) => <div key={option.value} id={optionId(index)} role="option" aria-selected={props.value === option.value}
+        {filtered.map((option, index) => <div key={option.value} id={optionId(index)} role="option" aria-label={option.value === 'system' || option.label === option.englishName ? option.label : `${option.label} ${option.englishName}`} aria-selected={props.value === option.value}
           data-value={option.value} className={`language-select-option${index === currentIndex ? ' is-active' : ''}`}
           onMouseDown={event => event.preventDefault()}
           onPointerMove={event => { if (event.pointerType === 'mouse') setActiveIndex(index); }} onClick={() => select(option.value)}>

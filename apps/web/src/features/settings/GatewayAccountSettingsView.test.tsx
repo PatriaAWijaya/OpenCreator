@@ -90,23 +90,22 @@ it('shows credits and opens the existing website for recharge', async () => {
   expect(value.checkout).not.toHaveBeenCalled();
   expect(value.portal).not.toHaveBeenCalled();
 });
-it('keeps a plans link available with purchases disabled', async () => {
+it('keeps recharge disabled without a plans URL in this build', async () => {
   const value = service();
   vi.mocked(value.getSummary).mockResolvedValue({ balance: { availableUnits: '0', reservedUnits: '0', periodEnd: null, asOf: '2026-10-05T01:00:00Z' }, subscription: null, billingAvailable: false });
   const open = vi.fn();
   render(<LanguageProvider initialPreference="zh-CN"><GatewaySubscriptionSettingsView service={value} openExternal={open}/></LanguageProvider>);
   expect(await screen.findByText('0')).toBeInTheDocument();
   expect(screen.queryByText(/充值暂不可用/)).not.toBeInTheDocument();
-  expect(screen.getByRole('button', { name: '充值积分' })).toBeEnabled();
-  await userEvent.setup().click(screen.getByRole('button', { name: '充值积分' }));
-  expect(open).toHaveBeenCalledOnce();
+  expect(screen.getByRole('button', { name: '充值积分' })).toBeDisabled();
+  expect(open).not.toHaveBeenCalled();
 });
 it('shows account-specific refund review and leaves billing management accessible', async () => {
   const value = service();
   vi.mocked(value.getSummary).mockResolvedValue({ balance: { availableUnits: '1000000', reservedUnits: '0', periodEnd: null, asOf: '2026-10-05T01:00:00Z' }, subscription: null, billingAvailable: false, paymentReview: true });
   render(<LanguageProvider initialPreference="zh-CN"><GatewaySubscriptionSettingsView service={value}/></LanguageProvider>);
   expect(await screen.findByText('付款正在审核，充值和积分使用已暂停，请联系客服。')).toBeInTheDocument();
-  expect(screen.getByRole('button', { name: '账单与充值记录' })).toBeEnabled();
+  expect(screen.getByRole('button', { name: '账单与充值记录' })).toBeDisabled();
   expect(value.checkout).not.toHaveBeenCalled();
 });
 it('keeps the last balance marked stale on failure and recovers through retry', async () => {

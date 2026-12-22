@@ -770,7 +770,7 @@ export function OpenCreatorSidebar(props: {
                               />
                             ) : <button
                               type="button"
-                              aria-label={`${conversation.title} ${conversation.updatedLabel}`}
+                              aria-label={`${conversation.title}${isRunning ? ` ${l('正在运行', 'Running')}` : ''} ${conversation.updatedLabel}`}
                               className="conversation-row nested-conversation-row"
                               aria-current={
                                 props.activeView === 'conversation'

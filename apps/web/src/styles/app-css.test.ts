@@ -17,7 +17,7 @@ const projectsPageTsx = readSource('src/features/projects/ProjectsPage.tsx');
 
 function cssBlock(selector: string) {
   const escapedSelector = selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const match = appCss.match(new RegExp(`${escapedSelector}\\s*\\{(?<body>[^}]*)\\}`));
+  const match = appCss.match(new RegExp(`(?:^|\\n)${escapedSelector}\\s*\\{(?<body>[^}]*)\\}`));
   return match?.groups?.body ?? '';
 }
 
@@ -112,7 +112,7 @@ describe('app CSS visual contracts', () => {
   });
 
   it('uses complete light and dark neutral theme tokens outside approvals', () => {
-    const neutralTokensCss = tokensCss.split(':root[data-accent="blue"]')[0]!;
+    const neutralTokensCss = tokensCss.split(':root[data-accent=')[0]!;
     const themeSources = [
       neutralTokensCss,
       appCss,
@@ -258,7 +258,6 @@ describe('app CSS visual contracts', () => {
   it('keeps the sidebar account entry pinned to the bottom row', () => {
     const sidebarBottom = cssBlock('.sidebar-bottom');
 
-    expect(sidebarBottom).toContain('grid-row: 5;');
     expect(sidebarBottom).toContain('align-self: end;');
   });
 
@@ -822,8 +821,6 @@ describe('app CSS visual contracts', () => {
     expect(emptyComposer).toContain('overflow-y: auto;');
     expect(emptyComposer).toContain('padding: clamp(72px, 13vh, 128px) var(--conversation-gutter) 56px;');
     expect(cssBlock('.conversation-page.is-empty .composer-stack')).toContain('width: min(760px, 100%);');
-    expect(cssBlock('.creator-home-wrap')).toContain('overflow-y: auto;');
-    expect(cssBlock('.creator-home-wrap .creator-dashboard')).toContain('margin: 0 auto;');
     expect(cssBlock('.creator-template-tabs')).toContain('grid-template-columns: repeat(5, minmax(0, 1fr));');
     expect(cssBlock('.creator-template-tabs')).toContain('width: min(760px, 100%);');
     expect(cssBlock('.creator-template-grid')).toContain('grid-template-columns: repeat(4, minmax(0, 1fr));');

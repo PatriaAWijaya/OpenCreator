@@ -4900,7 +4900,7 @@ html.is-pane-resizing * {
   box-sizing: border-box;
   padding: 6px;
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: 8px;
   background: var(--surface-popover);
   box-shadow: var(--shadow-floating);
 }
@@ -4933,7 +4933,7 @@ html.is-pane-resizing * {
   margin: 0 0 4px;
   padding: 4px 6px;
   color: var(--subtle);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   line-height: 16px;
 }
@@ -4950,7 +4950,7 @@ html.is-pane-resizing * {
   overflow: hidden;
   box-sizing: border-box;
   border: 1px solid transparent;
-  border-radius: 7px;
+  border-radius: 6px;
   background: transparent;
   color: var(--text);
   font: inherit;
@@ -4966,7 +4966,7 @@ html.is-pane-resizing * {
   display: grid;
   place-items: center;
   border: 1px solid var(--border-hairline);
-  border-radius: 7px;
+  border-radius: 6px;
   background: color-mix(in srgb, var(--text) 5%, transparent);
   color: color-mix(in srgb, var(--text) 82%, transparent);
 }

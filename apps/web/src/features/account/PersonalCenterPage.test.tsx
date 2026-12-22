@@ -49,9 +49,9 @@ it('provides a single login action and a credits entry with no fabricated guest 
   render(page(service, signedOut, vi.fn(), open));
   expect(await screen.findByRole('button', { name: '登录 / 注册' })).toBeEnabled();
   expect(screen.getAllByRole('button', { name: '登录 / 注册' })).toHaveLength(1);
-  await userEvent.setup().click(screen.getByRole('button', { name: '充值积分' }));
+  expect(screen.getByRole('button', { name: '充值积分' })).toBeDisabled();
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-  expect(open).toHaveBeenCalledWith(expect.stringContaining('/pricing?lang=zh'));
+  expect(open).not.toHaveBeenCalled();
   expect(screen.queryByText('123')).not.toBeInTheDocument();
   expect(service.getSummary).not.toHaveBeenCalled();
 });
@@ -59,7 +59,7 @@ it('keeps the old recharge route on the unified personal center', async () => {
   const service = createService(signedOut);
   render(page(service, signedOut, vi.fn(), vi.fn(), 'subscription'));
   expect(screen.getByRole('main', { name: '个人中心' })).toBeInTheDocument();
-  expect(await screen.findByRole('button', { name: '充值积分' })).toBeEnabled();
+  expect(await screen.findByRole('button', { name: '充值积分' })).toBeDisabled();
   expect(service.checkout).not.toHaveBeenCalled();
   expect(service.getSummary).not.toHaveBeenCalled();
 });
