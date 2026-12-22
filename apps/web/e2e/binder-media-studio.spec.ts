@@ -42,7 +42,11 @@ test('official service stays disabled and telemetry stays off', async ({ page, r
   expect(after.body).toMatchObject({ configuredCredentials: expect.arrayContaining(['llm.apiKey']) });
 
   await page.goto(`${runtime.origin}/#/chat`);
-  await expect(page.locator('.opencreator-shell')).toBeVisible();
+  // First run shows local/BYOK onboarding, not the shell and never an
+  // official sign-in mode.
+  const setup = page.getByRole('region', { name: 'Get started with Agent' });
+  await expect(setup).toBeVisible();
   await expect(page.getByRole('button', { name: 'Sign in to OpenCreator' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Sign-in mode' })).toHaveCount(0);
   expect(external).toEqual([]);
 });
