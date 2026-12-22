@@ -2670,7 +2670,7 @@ describe('DashboardPage', () => {
     changeControl(screen.getByRole('combobox', { name: '翻译为' }), {
       target: { value: 'ja' }
     });
-    fireEvent.click(screen.getByRole('button', { name: '添加素材' }));
+    fireEvent.click(screen.getByRole('button', { name: '1 添加素材' }));
     fireEvent.click(screen.getByRole('button', { name: '清除当前视频来源' }));
     fireEvent.change(screen.getByRole('textbox', { name: '视频链接' }), {
       target: { value: 'https://www.youtube.com/watch?v=draft-source' }
@@ -2684,7 +2684,7 @@ describe('DashboardPage', () => {
 
     fireEvent.click(screen.getByRole('button', { name: '调整任务设置' }));
     expect(screen.getByRole('combobox', { name: '翻译为' })).toHaveValue('ja');
-    fireEvent.click(screen.getByRole('button', { name: '添加素材' }));
+    fireEvent.click(screen.getByRole('button', { name: '1 添加素材' }));
     expect(screen.getByRole('img', { name: 'YouTube 视频缩略图' })).toHaveAttribute(
       'src',
       'https://i.ytimg.com/vi/draft-source/hqdefault.jpg'
@@ -2739,7 +2739,7 @@ describe('DashboardPage', () => {
     await translateTestVideo('source-v1');
 
     fireEvent.click(screen.getByRole('button', { name: '调整任务设置' }));
-    fireEvent.click(screen.getByRole('button', { name: '添加素材' }));
+    fireEvent.click(screen.getByRole('button', { name: '1 添加素材' }));
     fireEvent.click(screen.getByRole('button', { name: '清除当前视频来源' }));
     fireEvent.change(screen.getByRole('textbox', { name: '视频链接' }), {
       target: { value: 'https://www.youtube.com/watch?v=source-v2' }
