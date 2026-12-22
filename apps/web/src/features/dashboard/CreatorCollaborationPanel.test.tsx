@@ -108,7 +108,7 @@ describe('shared video progress timing', () => {
   it.each([
     ['subtitle', 'processing_audio', '字幕翻译', '音频分段 4/4；语音识别 3/4 段；字幕翻译 1/4 段；第 2 段已翻译 5/12 句'],
     ['subtitle', 'translating_audio', '字幕翻译', '音频分段 1/1；语音识别 1/1 段；字幕翻译 0/1 段'],
-    ['tts', 'generating_voice', '配音生成', '已生成配音 1/4 段'],
+    ['tts', 'generating_voice', '配音生成', '正在把字幕转成语音，接下来会让配音和字幕对齐。'],
     ['render-horizontal', 'rendering_video', '横屏成片', '正在编码并合成字幕视频；已处理 12 秒 / 60 秒']
   ])('shows video details and elapsed time for %s without advancing progress while waiting', (stageId, phase, label, message) => {
     vi.useFakeTimers();

@@ -38,7 +38,7 @@ export default function DashboardVideoTranslationSettings(props: {
     if (!open) return;
     const closeOnOutsidePointer = (event: PointerEvent) => {
       const target = event.target as Element;
-      if (props.variant === 'speech' && target.closest('.tts-voice-menu, .app-select-menu')) return;
+      if (target.closest('.tts-voice-menu, .app-select-menu')) return;
       if (!rootRef.current?.contains(target) && !panelRef.current?.contains(target)) {
         setOpen(false);
       }

@@ -3364,5 +3364,16 @@
   "Source order": "Orihinal na ayos",
   "By score": "Ayon sa marka",
   "Selection reason": "Dahilan ng pagpili",
-  "No selection reason is available for this clip.": "Walang nakasaad na dahilan sa pagpili sa clip na ito."
+  "No selection reason is available for this clip.": "Walang nakasaad na dahilan sa pagpili sa clip na ito.",
+  "Voiceover": "Voiceover",
+  "Text to Video": "Text to Video",
+  "Image to Video": "Image to Video",
+  "Stickman Animation": "Stickman Animation",
+  "Video Transcription": "Video Transcription",
+  "Text to Image": "Text to Image",
+  "Image to Image": "Image to Image",
+  "Cover Generator": "Cover Generator",
+  "Text": "Text",
+  "Audio Transcription": "Audio Transcription",
+  "Creation navigation": "Nabigasyon sa Paglikha"
 }

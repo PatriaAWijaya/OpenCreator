@@ -3364,5 +3364,16 @@
   "Source order": "סדר מקורי",
   "By score": "לפי ציון",
   "Selection reason": "סיבת הבחירה",
-  "No selection reason is available for this clip.": "אין הסבר לבחירת הקליפ הזה."
+  "No selection reason is available for this clip.": "אין הסבר לבחירת הקליפ הזה.",
+  "Voiceover": "קריינות",
+  "Text to Video": "טקסט לווידאו",
+  "Image to Video": "תמונה לווידאו",
+  "Stickman Animation": "אנימציית איש קו",
+  "Video Transcription": "תמלול וידאו",
+  "Text to Image": "טקסט לתמונה",
+  "Image to Image": "תמונה לתמונה",
+  "Cover Generator": "יוצר עטיפות",
+  "Text": "טקסט",
+  "Audio Transcription": "תמלול אודיו",
+  "Creation navigation": "ניווט יצירה"
 }

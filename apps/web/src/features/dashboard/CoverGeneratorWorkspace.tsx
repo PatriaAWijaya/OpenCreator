@@ -925,6 +925,7 @@ export default function CoverGeneratorWorkspace(props: {
                 >
                   <button
                     type="button"
+                    aria-label={`${index + 1} ${label}`}
                     disabled={index > reachableFurthestStep}
                     aria-current={active ? 'step' : undefined}
                     onClick={() => openStep(index as CoverStep)}

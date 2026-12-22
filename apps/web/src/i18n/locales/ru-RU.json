@@ -3364,5 +3364,16 @@
   "Source order": "Исходный порядок",
   "By score": "По оценке",
   "Selection reason": "Причина выбора",
-  "No selection reason is available for this clip.": "Причина выбора этого фрагмента не указана."
+  "No selection reason is available for this clip.": "Причина выбора этого фрагмента не указана.",
+  "Voiceover": "Озвучка",
+  "Text to Video": "Текст в видео",
+  "Image to Video": "Изображение в видео",
+  "Stickman Animation": "Анимация стикмена",
+  "Video Transcription": "Транскрипция видео",
+  "Text to Image": "Текст в изображение",
+  "Image to Image": "Изображение в изображение",
+  "Cover Generator": "Генератор обложек",
+  "Text": "Текст",
+  "Audio Transcription": "Транскрипция аудио",
+  "Creation navigation": "Навигация по созданию"
 }

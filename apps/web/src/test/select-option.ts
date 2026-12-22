@@ -15,7 +15,7 @@ export function selectOption(control: HTMLElement, value: string | number): void
 export function selectListbox(control: HTMLElement): HTMLElement {
   if (control instanceof HTMLSelectElement) return control;
   document.querySelectorAll<HTMLElement>('.app-select-trigger[aria-expanded="true"]').forEach(other => {
-    if (other !== control) fireEvent.click(other);
+    if (other !== control) fireEvent.keyDown(other, { key: 'Escape' });
   });
   if (control.getAttribute('aria-expanded') !== 'true') fireEvent.click(control);
   const listId = control.getAttribute('aria-controls');

@@ -1,4 +1,5 @@
 export const swedishInlineCopy: Readonly<Record<string, string>> = {
+  'The YouTube session expired. Reconnect it in Platform connections, then retry subtitle translation.': 'YouTube-sessionen har gått ut. Återanslut den i Plattformanslutningar och försök sedan översätta undertexterna igen.',
   'Reading subtitle file': 'Läser undertextfilen',
   'Transcribing video audio': 'Transkriberar videoljudet',
   'Transcribing audio and translating subtitles': 'Transkriberar ljud och översätter undertexter',

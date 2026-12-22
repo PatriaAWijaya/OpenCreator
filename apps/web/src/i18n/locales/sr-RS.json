@@ -3364,5 +3364,16 @@
   "Source order": "Изворни редослед",
   "By score": "Према оцени",
   "Selection reason": "Разлог избора",
-  "No selection reason is available for this clip.": "Образложење за избор овог исечка није доступно."
+  "No selection reason is available for this clip.": "Образложење за избор овог исечка није доступно.",
+  "Voiceover": "Синхронизација гласа",
+  "Text to Video": "Текст у видео",
+  "Image to Video": "Слика у видео",
+  "Stickman Animation": "Анимација штапићастог човека",
+  "Video Transcription": "Транскрипција видеа",
+  "Text to Image": "Текст у слику",
+  "Image to Image": "Слика у слику",
+  "Cover Generator": "Генератор насловнице",
+  "Text": "Текст",
+  "Audio Transcription": "Транскрипција аудија",
+  "Creation navigation": "Навигација за креирање"
 }

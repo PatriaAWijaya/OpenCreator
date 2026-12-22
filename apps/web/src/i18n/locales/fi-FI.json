@@ -3364,5 +3364,16 @@
   "Source order": "Alkuperäinen järjestys",
   "By score": "Pisteiden mukaan",
   "Selection reason": "Valinnan peruste",
-  "No selection reason is available for this clip.": "Tämän leikkeen valinnalle ei ole perustelua."
+  "No selection reason is available for this clip.": "Tämän leikkeen valinnalle ei ole perustelua.",
+  "Voiceover": "Selostus",
+  "Text to Video": "Teksti videoksi",
+  "Image to Video": "Kuva videoksi",
+  "Stickman Animation": "Tikkuhahmoanimaatio",
+  "Video Transcription": "Videon litterointi",
+  "Text to Image": "Teksti kuvaksi",
+  "Image to Image": "Kuva kuvaksi",
+  "Cover Generator": "Kansikuvageneraattori",
+  "Text": "Teksti",
+  "Audio Transcription": "Äänen litterointi",
+  "Creation navigation": "Luontinavigointi"
 }

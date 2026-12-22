@@ -28,13 +28,13 @@ export function BilibiliPartSelector(props: {
   if (parts.length < 2) return null;
   return (
     <div className="video-translation-bilibili-parts">
-      <label className="video-translation-field">
+      <div className="video-translation-field">
         <span>{l('选择要翻译的分集', 'Choose a part to translate')}</span>
-        <AppSelect value={props.metadata.selectedPart?.index ?? ''} onChange={event => props.onSelect(Number(event.target.value))}>
+        <AppSelect aria-label={l('选择要翻译的分集', 'Choose a part to translate')} value={props.metadata.selectedPart?.index ?? ''} onChange={event => props.onSelect(Number(event.target.value))}>
           <option value="" disabled>{l('请选择分集', 'Select a part')}</option>
           {parts.map(part => <option key={part.index} value={part.index}>P{part.index} · {part.title}</option>)}
         </AppSelect>
-      </label>
+      </div>
       <p role="status">{l(`共 ${parts.length} 个分 P，只翻译选中的分集，不会下载整个合集。`, `${parts.length} parts. Only the selected part is translated; the entire collection will not be downloaded.`, `${parts.length} delar. Endast den valda delen översätts; hela samlingen laddas inte ned.`)}</p>
     </div>
   );

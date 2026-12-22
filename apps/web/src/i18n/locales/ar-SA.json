@@ -3364,5 +3364,16 @@
   "Source order": "الترتيب الأصلي",
   "By score": "حسب التقييم",
   "Selection reason": "سبب الاختيار",
-  "No selection reason is available for this clip.": "لا يتوفر سبب لاختيار هذا المقطع."
+  "No selection reason is available for this clip.": "لا يتوفر سبب لاختيار هذا المقطع.",
+  "Voiceover": "التعليق الصوتي",
+  "Text to Video": "تحويل النص إلى فيديو",
+  "Image to Video": "تحويل الصورة إلى فيديو",
+  "Stickman Animation": "رسوم الرجل العصا المتحركة",
+  "Video Transcription": "تفريغ الفيديو نصيًا",
+  "Text to Image": "تحويل النص إلى صورة",
+  "Image to Image": "تحويل الصورة إلى صورة",
+  "Cover Generator": "مولّد الأغلفة",
+  "Text": "النص",
+  "Audio Transcription": "تفريغ الصوت نصيًا",
+  "Creation navigation": "التنقل في الإنشاء"
 }

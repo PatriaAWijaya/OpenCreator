@@ -3364,5 +3364,16 @@
   "Source order": "元動画順",
   "By score": "スコア順",
   "Selection reason": "選定理由",
-  "No selection reason is available for this clip.": "このクリップには選定理由がありません。"
+  "No selection reason is available for this clip.": "このクリップには選定理由がありません。",
+  "Voiceover": "ナレーション",
+  "Text to Video": "テキストから動画",
+  "Image to Video": "画像から動画",
+  "Stickman Animation": "棒人間アニメーション",
+  "Video Transcription": "動画の文字起こし",
+  "Text to Image": "テキストから画像",
+  "Image to Image": "画像から画像",
+  "Cover Generator": "カバージェネレーター",
+  "Text": "テキスト",
+  "Audio Transcription": "音声の文字起こし",
+  "Creation navigation": "作成ナビゲーション"
 }

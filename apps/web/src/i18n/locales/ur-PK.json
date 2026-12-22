@@ -3364,5 +3364,16 @@
   "Source order": "اصل ترتیب",
   "By score": "اسکور کے لحاظ سے",
   "Selection reason": "انتخاب کی وجہ",
-  "No selection reason is available for this clip.": "اس کلپ کو منتخب کرنے کی وجہ دستیاب نہیں ہے۔"
+  "No selection reason is available for this clip.": "اس کلپ کو منتخب کرنے کی وجہ دستیاب نہیں ہے۔",
+  "Voiceover": "وائس اوور",
+  "Text to Video": "ٹیکسٹ سے ویڈیو",
+  "Image to Video": "تصویر سے ویڈیو",
+  "Stickman Animation": "اسٹک مین اینیمیشن",
+  "Video Transcription": "ویڈیو ٹرانسکرپشن",
+  "Text to Image": "ٹیکسٹ سے تصویر",
+  "Image to Image": "تصویر سے تصویر",
+  "Cover Generator": "کور جنریٹر",
+  "Text": "ٹیکسٹ",
+  "Audio Transcription": "آڈیو ٹرانسکرپشن",
+  "Creation navigation": "تخلیق نیویگیشن"
 }

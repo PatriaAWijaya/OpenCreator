@@ -3364,5 +3364,16 @@
   "Source order": "Källordning",
   "By score": "Efter poäng",
   "Selection reason": "Varför klippet valdes",
-  "No selection reason is available for this clip.": "Ingen motivering finns för det här klippet."
+  "No selection reason is available for this clip.": "Ingen motivering finns för det här klippet.",
+  "Voiceover": "Berättarröst",
+  "Text to Video": "Text till video",
+  "Image to Video": "Bild till video",
+  "Stickman Animation": "Stickman-animation",
+  "Video Transcription": "Videotranskribering",
+  "Text to Image": "Text till bild",
+  "Image to Image": "Bild till bild",
+  "Cover Generator": "Omslagsgenerator",
+  "Text": "Text",
+  "Audio Transcription": "Ljudtranskribering",
+  "Creation navigation": "Skapandenavigering"
 }

@@ -658,7 +658,7 @@ export default function DashboardPage(props: {
         onBack={closeWorkspace}
       />
     ), {
-      key: `${workspace}:${activeJobId ?? 'new'}`,
+      key: workspace,
       jobId: generationJobIdsRef.current[workspace],
       onJobCreated: job => {
         generationJobIdsRef.current[workspace] = job.id;
@@ -666,7 +666,7 @@ export default function DashboardPage(props: {
         props.onJobCreated?.(job);
         // Keep the deep link in sync so a reload restores this exact job,
         // matching the standalone workspace path in handleJobCreated.
-        props.onWorkspaceNavigate?.(workspace, job.id, { replace: true });
+        if (!generationHistoryActive) props.onWorkspaceNavigate?.(workspace, job.id, { replace: true });
       }
     });
   };
@@ -943,6 +943,7 @@ export default function DashboardPage(props: {
               const video = workspace ? creatorToolVideos[workspace] : undefined;
               return (
                 <button
+                  aria-label={[localize(title), badge === 'LANGUAGE' ? `${l('120+ 语言互译', '120+ Languages')} ${l('影视级字幕', 'Hollywood Subtitles')}` : workspace === 'video-generation' ? 'Seedance Veo Kling' : workspace === 'image-generation' ? 'GPT Images Seedream Nano Banana' : localize(description)].join(' ')}
                   className="dashboard-app-card"
                   data-has-image={image ? 'true' : 'false'}
                   type="button"

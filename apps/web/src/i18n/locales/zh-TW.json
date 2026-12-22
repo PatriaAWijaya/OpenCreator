@@ -3364,5 +3364,16 @@
   "Source order": "原片順序",
   "By score": "按評分排序",
   "Selection reason": "選段理由",
-  "No selection reason is available for this clip.": "此片段暫無選段理由。"
+  "No selection reason is available for this clip.": "此片段暫無選段理由。",
+  "Voiceover": "配音",
+  "Text to Video": "文字轉影片",
+  "Image to Video": "圖片轉影片",
+  "Stickman Animation": "火柴人動畫",
+  "Video Transcription": "影片轉錄",
+  "Text to Image": "文字轉圖片",
+  "Image to Image": "圖片轉圖片",
+  "Cover Generator": "封面產生器",
+  "Text": "文字",
+  "Audio Transcription": "音訊轉錄",
+  "Creation navigation": "創作導覽"
 }

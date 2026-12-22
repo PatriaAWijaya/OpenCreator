@@ -3364,5 +3364,16 @@
   "Source order": "అసలు క్రమం",
   "By score": "స్కోరు ప్రకారం",
   "Selection reason": "ఎంపికకు కారణం",
-  "No selection reason is available for this clip.": "ఈ క్లిప్‌ను ఎంచుకోవడానికి గల కారణం అందుబాటులో లేదు."
+  "No selection reason is available for this clip.": "ఈ క్లిప్‌ను ఎంచుకోవడానికి గల కారణం అందుబాటులో లేదు.",
+  "Voiceover": "వాయిస్‌ఓవర్",
+  "Text to Video": "టెక్స్ట్ నుండి వీడియో",
+  "Image to Video": "చిత్రం నుండి వీడియో",
+  "Stickman Animation": "స్టిక్‌మ్యాన్ యానిమేషన్",
+  "Video Transcription": "వీడియో ట్రాన్స్క్రిప్షన్",
+  "Text to Image": "టెక్స్ట్ నుండి చిత్రం",
+  "Image to Image": "చిత్రం నుండి చిత్రం",
+  "Cover Generator": "కవర్ జనరేటర్",
+  "Text": "టెక్స్ట్",
+  "Audio Transcription": "ఆడియో ట్రాన్స్క్రిప్షన్",
+  "Creation navigation": "క్రియేషన్ నావిగేషన్"
 }

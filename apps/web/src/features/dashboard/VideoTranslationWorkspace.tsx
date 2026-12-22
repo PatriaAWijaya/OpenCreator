@@ -4548,6 +4548,7 @@ export default function VideoTranslationWorkspace(props: {
                     <li key={step} data-active={active} data-completed={completed}>
                       <button
                         type="button"
+                        aria-label={`${index + 1} ${localizeStep(step, l)}`}
                         disabled={index > furthestStep}
                         aria-current={active ? 'step' : undefined}
                         onClick={() => index !== currentStep && openWizardStep(index as WizardStep)}

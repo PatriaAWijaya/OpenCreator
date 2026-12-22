@@ -3364,5 +3364,16 @@
   "Source order": "Oorspronkelijke volgorde",
   "By score": "Op score",
   "Selection reason": "Reden voor selectie",
-  "No selection reason is available for this clip.": "Er is geen reden voor de selectie van deze clip beschikbaar."
+  "No selection reason is available for this clip.": "Er is geen reden voor de selectie van deze clip beschikbaar.",
+  "Voiceover": "Voice-over",
+  "Text to Video": "Tekst naar video",
+  "Image to Video": "Afbeelding naar video",
+  "Stickman Animation": "Stickman-animatie",
+  "Video Transcription": "Videotranscriptie",
+  "Text to Image": "Tekst naar afbeelding",
+  "Image to Image": "Afbeelding naar afbeelding",
+  "Cover Generator": "Covergenerator",
+  "Text": "Tekst",
+  "Audio Transcription": "Audiotranscriptie",
+  "Creation navigation": "Creatienavigatie"
 }

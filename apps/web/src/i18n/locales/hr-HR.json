@@ -3364,5 +3364,16 @@
   "Source order": "Izvorni redoslijed",
   "By score": "Prema ocjeni",
   "Selection reason": "Razlog odabira",
-  "No selection reason is available for this clip.": "Razlog odabira ovog isječka nije dostupan."
+  "No selection reason is available for this clip.": "Razlog odabira ovog isječka nije dostupan.",
+  "Voiceover": "Voiceover",
+  "Text to Video": "Tekst u video",
+  "Image to Video": "Slika u video",
+  "Stickman Animation": "Animacija stickmana",
+  "Video Transcription": "Transkripcija videa",
+  "Text to Image": "Tekst u sliku",
+  "Image to Image": "Slika u sliku",
+  "Cover Generator": "Generator naslovnica",
+  "Text": "Tekst",
+  "Audio Transcription": "Transkripcija zvuka",
+  "Creation navigation": "Navigacija stvaranja"
 }

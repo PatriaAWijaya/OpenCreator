@@ -3364,5 +3364,16 @@
   "Source order": "मूळ क्रम",
   "By score": "गुणांनुसार",
   "Selection reason": "निवडीचे कारण",
-  "No selection reason is available for this clip.": "ही क्लिप निवडण्याचे कारण उपलब्ध नाही."
+  "No selection reason is available for this clip.": "ही क्लिप निवडण्याचे कारण उपलब्ध नाही.",
+  "Voiceover": "व्हॉइसओव्हर",
+  "Text to Video": "टेक्स्ट टू व्हिडिओ",
+  "Image to Video": "इमेज टू व्हिडिओ",
+  "Stickman Animation": "स्टिकमॅन अ‍ॅनिमेशन",
+  "Video Transcription": "व्हिडिओ ट्रान्सक्रिप्शन",
+  "Text to Image": "टेक्स्ट टू इमेज",
+  "Image to Image": "इमेज टू इमेज",
+  "Cover Generator": "कव्हर जनरेटर",
+  "Text": "मजकूर",
+  "Audio Transcription": "ऑडिओ ट्रान्सक्रिप्शन",
+  "Creation navigation": "क्रिएशन नेव्हिगेशन"
 }

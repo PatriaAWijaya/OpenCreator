@@ -3364,5 +3364,16 @@
   "Source order": "Αρχική σειρά",
   "By score": "Κατά βαθμολογία",
   "Selection reason": "Λόγος επιλογής",
-  "No selection reason is available for this clip.": "Δεν υπάρχει αιτιολόγηση για την επιλογή αυτού του αποσπάσματος."
+  "No selection reason is available for this clip.": "Δεν υπάρχει αιτιολόγηση για την επιλογή αυτού του αποσπάσματος.",
+  "Voiceover": "Εκφώνηση",
+  "Text to Video": "Κείμενο σε βίντεο",
+  "Image to Video": "Εικόνα σε βίντεο",
+  "Stickman Animation": "Κινούμενα σχέδια Stickman",
+  "Video Transcription": "Μεταγραφή βίντεο",
+  "Text to Image": "Κείμενο σε εικόνα",
+  "Image to Image": "Εικόνα σε εικόνα",
+  "Cover Generator": "Γεννήτρια εξωφύλλων",
+  "Text": "Κείμενο",
+  "Audio Transcription": "Μεταγραφή ήχου",
+  "Creation navigation": "Πλοήγηση δημιουργίας"
 }

@@ -3364,5 +3364,16 @@
   "Source order": "Ordre d’origine",
   "By score": "Par score",
   "Selection reason": "Raison de la sélection",
-  "No selection reason is available for this clip.": "Aucun motif de sélection n’est disponible pour cet extrait."
+  "No selection reason is available for this clip.": "Aucun motif de sélection n’est disponible pour cet extrait.",
+  "Voiceover": "Voix off",
+  "Text to Video": "Texte en vidéo",
+  "Image to Video": "Image en vidéo",
+  "Stickman Animation": "Animation bonhomme allumette",
+  "Video Transcription": "Transcription vidéo",
+  "Text to Image": "Texte en image",
+  "Image to Image": "Image en image",
+  "Cover Generator": "Générateur de couvertures",
+  "Text": "Texte",
+  "Audio Transcription": "Transcription audio",
+  "Creation navigation": "Navigation de création"
 }

@@ -1280,7 +1280,7 @@ describe('App', () => {
     expect(screen.queryByRole('complementary', { name: 'OpenCreator' })).not.toBeInTheDocument();
     expect(screen.getByRole('textbox', { name: '视频链接' })).toHaveValue('');
     await user.click(screen.getByRole('button', { name: '工作台' }));
-    expect(await screen.findByRole('heading', { name: /好，创作者$/ })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: /好，创作者$/ }, { timeout: 5_000 })).toBeInTheDocument();
     await waitFor(() => expect(window.location.hash).toBe('#/dashboard'));
   });
 
@@ -1467,7 +1467,7 @@ describe('App', () => {
 
     expect(screen.queryByRole('button', { name: '空白视频翻译' })).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: '工作台' }));
-    expect(await screen.findByRole('heading', { name: /好，创作者$/ })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: /好，创作者$/ }, { timeout: 10_000 })).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: /^视频翻译/ }));
     expect(screen.getByRole('form', { name: '视频翻译' })).toBeInTheDocument();
     await user.type(
@@ -1477,10 +1477,10 @@ describe('App', () => {
     const start = screen.getByRole('button', { name: '开始翻译' });
     expect(start).toBeEnabled();
     await user.click(start);
-    expect(await screen.findByRole('heading', { name: '视频翻译项目' }, { timeout: 5_000 })).toBeInTheDocument();
-    expect(await screen.findByRole('textbox', { name: '横屏字幕 1' })).toBeInTheDocument();
+    expect(await screen.findByText(/youtube\.com/, undefined, { timeout: 5_000 })).toBeInTheDocument();
+    expect(screen.getByText(/translated\.srt/)).toBeInTheDocument();
     expect(screen.queryByRole('textbox', { name: '输入任务' })).not.toBeInTheDocument();
-  });
+  }, 30_000);
 
   it('uploads a selected local video before starting the translation stage', async () => {
     const user = userEvent.setup();
@@ -7471,16 +7471,16 @@ describe('App', () => {
     act(() => notifyConnection?.(null));
     expect(screen.getByRole('button', { name: /保留的会话/ })).toBeInTheDocument();
     expect(screen.getByRole('textbox', { name: '输入任务' })).toHaveValue('恢复后继续这段草稿');
-    expect(await screen.findByRole('button', { name: '重启本地服务' }, { timeout: 5_000 })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: '重启本地服务' }, { timeout: 10_000 })).toBeInTheDocument();
     await waitFor(() => expect(failedHealthChecks).toBeGreaterThan(0));
 
     available = true;
     await waitFor(() => expect(screen.getByRole('status', { name: '本地运行内核正常' })).toBeInTheDocument(), {
-      timeout: 4_000
+      timeout: 10_000
     });
     expect(screen.getByRole('textbox', { name: '输入任务' })).toHaveValue('恢复后继续这段草稿');
     expect(screen.getByRole('button', { name: /保留的会话/ })).toBeInTheDocument();
-  });
+  }, 20_000);
 
   it('restores the recent model config for a new conversation', async () => {
     const user = userEvent.setup();

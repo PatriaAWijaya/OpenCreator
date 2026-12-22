@@ -3364,5 +3364,16 @@
   "Source order": "Původní pořadí",
   "By score": "Podle skóre",
   "Selection reason": "Důvod výběru",
-  "No selection reason is available for this clip.": "Důvod výběru tohoto klipu není k dispozici."
+  "No selection reason is available for this clip.": "Důvod výběru tohoto klipu není k dispozici.",
+  "Voiceover": "Voiceover",
+  "Text to Video": "Text na video",
+  "Image to Video": "Obrázek na video",
+  "Stickman Animation": "Animace panáčka",
+  "Video Transcription": "Přepis videa",
+  "Text to Image": "Text na obrázek",
+  "Image to Image": "Obrázek na obrázek",
+  "Cover Generator": "Generátor obalů",
+  "Text": "Text",
+  "Audio Transcription": "Přepis zvuku",
+  "Creation navigation": "Navigace tvorby"
 }

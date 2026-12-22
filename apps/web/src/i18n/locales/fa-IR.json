@@ -3364,5 +3364,16 @@
   "Source order": "ترتیب اصلی",
   "By score": "بر اساس امتیاز",
   "Selection reason": "دلیل انتخاب",
-  "No selection reason is available for this clip.": "دلیلی برای انتخاب این کلیپ در دسترس نیست."
+  "No selection reason is available for this clip.": "دلیلی برای انتخاب این کلیپ در دسترس نیست.",
+  "Voiceover": "صداگذاری",
+  "Text to Video": "متن به ویدیو",
+  "Image to Video": "تصویر به ویدیو",
+  "Stickman Animation": "انیمیشن آدمک چوبی",
+  "Video Transcription": "تبدیل ویدیو به متن",
+  "Text to Image": "متن به تصویر",
+  "Image to Image": "تصویر به تصویر",
+  "Cover Generator": "سازنده کاور",
+  "Text": "متن",
+  "Audio Transcription": "تبدیل صوت به متن",
+  "Creation navigation": "پیمایش ساخت"
 }

@@ -3364,5 +3364,16 @@
   "Source order": "मूल क्रम",
   "By score": "स्कोर के अनुसार",
   "Selection reason": "चयन का कारण",
-  "No selection reason is available for this clip.": "इस क्लिप को चुनने का कारण उपलब्ध नहीं है।"
+  "No selection reason is available for this clip.": "इस क्लिप को चुनने का कारण उपलब्ध नहीं है।",
+  "Voiceover": "वॉयसओवर",
+  "Text to Video": "टेक्स्ट से वीडियो",
+  "Image to Video": "इमेज से वीडियो",
+  "Stickman Animation": "स्टिकमैन एनिमेशन",
+  "Video Transcription": "वीडियो ट्रांसक्रिप्शन",
+  "Text to Image": "टेक्स्ट से इमेज",
+  "Image to Image": "इमेज से इमेज",
+  "Cover Generator": "कवर जनरेटर",
+  "Text": "टेक्स्ट",
+  "Audio Transcription": "ऑडियो ट्रांसक्रिप्शन",
+  "Creation navigation": "क्रिएशन नेविगेशन"
 }

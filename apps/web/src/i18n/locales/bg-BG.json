@@ -3364,5 +3364,16 @@
   "Source order": "Първоначален ред",
   "By score": "По оценка",
   "Selection reason": "Причина за избора",
-  "No selection reason is available for this clip.": "Няма посочена причина за избора на този клип."
+  "No selection reason is available for this clip.": "Няма посочена причина за избора на този клип.",
+  "Voiceover": "Озвучаване",
+  "Text to Video": "Текст във видео",
+  "Image to Video": "Изображение във видео",
+  "Stickman Animation": "Анимация с човече от пръчици",
+  "Video Transcription": "Транскрипция на видео",
+  "Text to Image": "Текст в изображение",
+  "Image to Image": "Изображение в изображение",
+  "Cover Generator": "Генератор на корици",
+  "Text": "Текст",
+  "Audio Transcription": "Транскрипция на аудио",
+  "Creation navigation": "Навигация за създаване"
 }

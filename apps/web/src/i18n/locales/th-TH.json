@@ -3364,5 +3364,16 @@
   "Source order": "ลำดับต้นฉบับ",
   "By score": "ตามคะแนน",
   "Selection reason": "เหตุผลที่เลือก",
-  "No selection reason is available for this clip.": "ไม่มีข้อมูลเหตุผลที่เลือกคลิปนี้"
+  "No selection reason is available for this clip.": "ไม่มีข้อมูลเหตุผลที่เลือกคลิปนี้",
+  "Voiceover": "เสียงบรรยาย",
+  "Text to Video": "ข้อความเป็นวิดีโอ",
+  "Image to Video": "รูปภาพเป็นวิดีโอ",
+  "Stickman Animation": "แอนิเมชันสติ๊กแมน",
+  "Video Transcription": "ถอดเสียงวิดีโอ",
+  "Text to Image": "ข้อความเป็นรูปภาพ",
+  "Image to Image": "รูปภาพเป็นรูปภาพ",
+  "Cover Generator": "ตัวสร้างหน้าปก",
+  "Text": "ข้อความ",
+  "Audio Transcription": "ถอดเสียงออดิโอ",
+  "Creation navigation": "การนำทางการสร้าง"
 }

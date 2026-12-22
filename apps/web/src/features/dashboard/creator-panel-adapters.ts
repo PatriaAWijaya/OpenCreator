@@ -239,7 +239,7 @@ export const videoTranslationPanelAdapter: CreatorPanelAdapter = {
   },
   readStageProgress(stage, localize) {
     const standard = readStandardProgress(stage);
-    if (stage.status === 'failed') return { ...standard, percent: null };
+    if (stage.status === 'failed') return standard;
     const fallbackMessage = captionFallbackMessage(stage, localize);
     if (stage.stageId === 'prepare-source-video' || stage.stageId === 'preview-source-video') {
       const bytes = readFiniteNumber(stage.progress.downloadedBytes) ?? 0;

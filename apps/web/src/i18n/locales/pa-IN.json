@@ -3364,5 +3364,16 @@
   "Source order": "ਮੂਲ ਕ੍ਰਮ",
   "By score": "ਸਕੋਰ ਅਨੁਸਾਰ",
   "Selection reason": "ਚੋਣ ਦਾ ਕਾਰਨ",
-  "No selection reason is available for this clip.": "ਇਸ ਕਲਿੱਪ ਨੂੰ ਚੁਣਨ ਦਾ ਕਾਰਨ ਉਪਲਬਧ ਨਹੀਂ ਹੈ।"
+  "No selection reason is available for this clip.": "ਇਸ ਕਲਿੱਪ ਨੂੰ ਚੁਣਨ ਦਾ ਕਾਰਨ ਉਪਲਬਧ ਨਹੀਂ ਹੈ।",
+  "Voiceover": "ਵੌਇਸਓਵਰ",
+  "Text to Video": "ਟੈਕਸਟ ਤੋਂ ਵੀਡੀਓ",
+  "Image to Video": "ਇਮੇਜ ਤੋਂ ਵੀਡੀਓ",
+  "Stickman Animation": "ਸਟਿੱਕਮੈਨ ਐਨੀਮੇਸ਼ਨ",
+  "Video Transcription": "ਵੀਡੀਓ ਟ੍ਰਾਂਸਕ੍ਰਿਪਸ਼ਨ",
+  "Text to Image": "ਟੈਕਸਟ ਤੋਂ ਇਮੇਜ",
+  "Image to Image": "ਇਮੇਜ ਤੋਂ ਇਮੇਜ",
+  "Cover Generator": "ਕਵਰ ਜਨਰੇਟਰ",
+  "Text": "ਟੈਕਸਟ",
+  "Audio Transcription": "ਆਡੀਓ ਟ੍ਰਾਂਸਕ੍ਰਿਪਸ਼ਨ",
+  "Creation navigation": "ਕ੍ਰਿਏਸ਼ਨ ਨੈਵੀਗੇਸ਼ਨ"
 }

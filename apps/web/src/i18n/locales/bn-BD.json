@@ -3364,5 +3364,16 @@
   "Source order": "মূল ক্রম",
   "By score": "স্কোর অনুযায়ী",
   "Selection reason": "নির্বাচনের কারণ",
-  "No selection reason is available for this clip.": "এই ক্লিপটি বেছে নেওয়ার কোনো কারণ দেওয়া হয়নি।"
+  "No selection reason is available for this clip.": "এই ক্লিপটি বেছে নেওয়ার কোনো কারণ দেওয়া হয়নি।",
+  "Voiceover": "ভয়েসওভার",
+  "Text to Video": "টেক্সট থেকে ভিডিও",
+  "Image to Video": "ইমেজ থেকে ভিডিও",
+  "Stickman Animation": "স্টিকম্যান অ্যানিমেশন",
+  "Video Transcription": "ভিডিও ট্রান্সক্রিপশন",
+  "Text to Image": "টেক্সট থেকে ইমেজ",
+  "Image to Image": "ইমেজ থেকে ইমেজ",
+  "Cover Generator": "কভার জেনারেটর",
+  "Text": "টেক্সট",
+  "Audio Transcription": "অডিও ট্রান্সক্রিপশন",
+  "Creation navigation": "ক্রিয়েশন নেভিগেশন"
 }

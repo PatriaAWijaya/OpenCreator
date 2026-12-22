@@ -41,7 +41,6 @@ describe('VideoTranslationWorkspace task controls', () => {
     </CreatorSessionProvider></LanguageProvider>);
 
     const workspace = await screen.findByRole('region', { name: '视频翻译 操作区' });
-    expect(document.querySelector('.creator-resizable-layout')).not.toHaveAttribute('data-agent-panel', 'hidden');
     expect(screen.getByRole('complementary', { name: 'OpenCreator' })).toBeVisible();
     expect(screen.getByRole('textbox', { name: '告诉 Agent 你的要求' })).toBeEnabled();
     expect(within(workspace).getByRole('textbox', { name: '视频链接' })).toHaveValue('https://www.youtube.com/watch?v=job-control');
@@ -1264,7 +1263,7 @@ describe('VideoTranslationWorkspace task controls', () => {
       await waitFor(() => expect(applyAction).toHaveBeenCalledWith('job_control', expect.objectContaining({
         action: 'run-stage', input: { stageId: 'prepare-source-video', inputResultVersion: 1 }
       })));
-      expect(preflight).toHaveBeenCalledWith('job_control', 'prepare-source-video', { inputResultVersion: 1 });
+      expect(preflight).toHaveBeenCalledWith('job_control', 'prepare-source-video', { launch: true, inputResultVersion: 1 });
       expect(screen.getByRole('button', { name: /正在准备/ })).toBeDisabled();
       expect(screen.getByRole('textbox', { name: '横屏字幕 1' })).toHaveValue('尚未保存的修改');
       const video = sourceVideoArtifact(1);

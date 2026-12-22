@@ -3364,5 +3364,16 @@
   "Source order": "Pôvodné poradie",
   "By score": "Podľa skóre",
   "Selection reason": "Dôvod výberu",
-  "No selection reason is available for this clip.": "Dôvod výberu tohto klipu nie je k dispozícii."
+  "No selection reason is available for this clip.": "Dôvod výberu tohto klipu nie je k dispozícii.",
+  "Voiceover": "Komentár",
+  "Text to Video": "Text na video",
+  "Image to Video": "Obrázok na video",
+  "Stickman Animation": "Animácia stickmana",
+  "Video Transcription": "Prepis videa",
+  "Text to Image": "Text na obrázok",
+  "Image to Image": "Obrázok na obrázok",
+  "Cover Generator": "Generátor obalu",
+  "Text": "Text",
+  "Audio Transcription": "Prepis zvuku",
+  "Creation navigation": "Navigácia tvorby"
 }

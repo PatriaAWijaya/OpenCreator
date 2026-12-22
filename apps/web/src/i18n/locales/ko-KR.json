@@ -3364,5 +3364,16 @@
   "Source order": "원본 순서",
   "By score": "점수순",
   "Selection reason": "선정 이유",
-  "No selection reason is available for this clip.": "이 클립의 선택 이유가 없습니다."
+  "No selection reason is available for this clip.": "이 클립의 선택 이유가 없습니다.",
+  "Voiceover": "보이스오버",
+  "Text to Video": "텍스트 to 비디오",
+  "Image to Video": "이미지 to 비디오",
+  "Stickman Animation": "스틱맨 애니메이션",
+  "Video Transcription": "비디오 텍스트 변환",
+  "Text to Image": "텍스트 to 이미지",
+  "Image to Image": "이미지 to 이미지",
+  "Cover Generator": "커버 생성기",
+  "Text": "텍스트",
+  "Audio Transcription": "오디오 텍스트 변환",
+  "Creation navigation": "제작 내비게이션"
 }

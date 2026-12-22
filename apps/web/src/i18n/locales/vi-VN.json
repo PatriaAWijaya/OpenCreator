@@ -3364,5 +3364,16 @@
   "Source order": "Thứ tự gốc",
   "By score": "Theo điểm",
   "Selection reason": "Lý do chọn",
-  "No selection reason is available for this clip.": "Chưa có lý do chọn đoạn này."
+  "No selection reason is available for this clip.": "Chưa có lý do chọn đoạn này.",
+  "Voiceover": "Lồng tiếng",
+  "Text to Video": "Văn bản thành video",
+  "Image to Video": "Hình ảnh thành video",
+  "Stickman Animation": "Hoạt hình người que",
+  "Video Transcription": "Chép lời video",
+  "Text to Image": "Văn bản thành hình ảnh",
+  "Image to Image": "Hình ảnh thành hình ảnh",
+  "Cover Generator": "Trình tạo ảnh bìa",
+  "Text": "Văn bản",
+  "Audio Transcription": "Chép lời âm thanh",
+  "Creation navigation": "Điều hướng sáng tạo"
 }

@@ -3364,5 +3364,16 @@
   "Source order": "Kaynak sırası",
   "By score": "Puana göre",
   "Selection reason": "Seçim nedeni",
-  "No selection reason is available for this clip.": "Bu klibin neden seçildiğine ilişkin bir açıklama yok."
+  "No selection reason is available for this clip.": "Bu klibin neden seçildiğine ilişkin bir açıklama yok.",
+  "Voiceover": "Seslendirme",
+  "Text to Video": "Metinden Videoya",
+  "Image to Video": "Görselden Videoya",
+  "Stickman Animation": "Çöp Adam Animasyonu",
+  "Video Transcription": "Video Transkripsiyonu",
+  "Text to Image": "Metinden Görsele",
+  "Image to Image": "Görselden Görsele",
+  "Cover Generator": "Kapak Oluşturucu",
+  "Text": "Metin",
+  "Audio Transcription": "Ses Transkripsiyonu",
+  "Creation navigation": "Oluşturma Gezintisi"
 }

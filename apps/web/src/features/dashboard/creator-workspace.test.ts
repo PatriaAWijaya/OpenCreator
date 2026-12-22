@@ -14,7 +14,8 @@ describe('creator workspace contract', () => {
       'image-generation',
       'video-generation',
       'cover-generator',
-      'smart-dubbing'
+      'smart-dubbing',
+      'transcription'
     ]);
     expect(creatorTemplateForWorkspace('cover-generator')).toBe('cover');
     expect(creatorTemplateVersionForWorkspace('video-translation')).toBe(2);

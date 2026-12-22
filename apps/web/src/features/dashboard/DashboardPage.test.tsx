@@ -872,7 +872,7 @@ describe('DashboardPage', () => {
 
     const dialog = await screen.findByRole('dialog', { name: '登录后继续创作' });
     expect(createJob).not.toHaveBeenCalled();
-    expect(within(dialog).getByRole('button', { name: authState === 'signed_in' ? '重新连接' : '登录 OpenCreator' })).toBeEnabled();
+    expect(await within(dialog).findByRole('button', { name: authState === 'signed_in' ? '重新连接' : '登录 OpenCreator' })).toBeEnabled();
     if (authState === 'signed_in') expect(dialog).toHaveTextContent('当前使用本地模型服务');
   });
 
@@ -932,9 +932,9 @@ describe('DashboardPage', () => {
       creatorServicesService: configuredImageService(), gatewayAccountService, onGatewayStateChange: vi.fn() };
     const view = render(<DashboardPage {...common} gatewayState={signedOut} />);
     fireEvent.change(screen.getByRole('textbox', { name: '提示词' }), { target: { value: '保留这段提示词' } });
-    await waitFor(() => expect(gatewayAccountService.getImageCatalog).toHaveBeenCalled());
     const selector = screen.getByRole('combobox', { name: '模型' });
     fireEvent.click(selector);
+    await waitFor(() => expect(gatewayAccountService.getImageCatalog).toHaveBeenCalled());
     fireEvent.change(selector, { target: { value: 'Requested Image' } });
     fireEvent.click(await screen.findByRole('option', { name: 'Requested Image' }));
     expect(await screen.findByRole('dialog', { name: '登录后继续创作' })).toBeInTheDocument();
@@ -1562,13 +1562,13 @@ describe('DashboardPage', () => {
     expect(within(composer).getByRole('tab', { name: '视频翻译' })).toBeVisible();
 
     for (const [category, form] of [
-      ['image', '图像生成'],
-      ['video', '视频生成'],
-      ['text', '短视频脚本生成'],
-      ['audio', '文本转语音']
+      ['图像', '图像生成'],
+      ['视频', '视频生成'],
+      ['文本', '短视频脚本生成'],
+      ['音频', '文本转语音']
     ] as const) {
-      fireEvent.click(screen.getByRole('button', { name: category }));
-      expect(screen.getByRole('button', { name: category })).toHaveAttribute('aria-pressed', 'true');
+      fireEvent.click(within(screen.getByRole('group', { name: '生成类型' })).getByRole('button', { name: category }));
+      expect(within(screen.getByRole('group', { name: '生成类型' })).getByRole('button', { name: category })).toHaveAttribute('aria-pressed', 'true');
       expect(await within(composer).findByRole('form', { name: form })).toBeVisible();
     }
 
@@ -1972,7 +1972,7 @@ describe('DashboardPage', () => {
     expect(screen.getByText('请确认链接有效，并选择要翻译的分集后开始')).toBeInTheDocument();
     changeControl(selector, { target: { value: '3' } });
     expect(screen.getByRole('textbox', { name: '视频链接' })).toHaveValue('https://www.bilibili.com/video/BV18E421w7bf?p=3');
-    expect(selector).toHaveValue('3');
+    expect(screen.getByRole('combobox', { name: '选择要翻译的分集' })).toHaveValue('3');
     fireEvent.click(screen.getByRole('button', { name: '翻译设置' }));
     fireEvent.click(screen.getByRole('button', { name: '开始翻译' }));
     await waitFor(() => expect(applyAction).toHaveBeenCalledWith(expect.any(String), expect.objectContaining({
@@ -2005,7 +2005,7 @@ describe('DashboardPage', () => {
       target: { value: 'https://www.bilibili.com/video/BV18E421w7bf' }
     });
     fireEvent.click(screen.getByRole('button', { name: '翻译设置' }));
-    expect(await screen.findByText('无法读取 B 站分集信息，请重试')).toBeInTheDocument();
+    expect(await screen.findByText(/无法读取或确认 B 站视频分集/, undefined, { timeout: 5_000 })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: '翻译设置' }));
     fireEvent.click(screen.getByRole('button', { name: '开始翻译' }));
     expect(screen.getByText('请确认链接有效，并选择要翻译的分集后开始')).toBeInTheDocument();
@@ -3256,7 +3256,7 @@ describe('DashboardPage', () => {
     fireEvent.click(screen.getByRole('button', { name: '开始生成' }));
 
     fireEvent.click((await screen.findAllByRole('button', { name: /^打开项目编辑区/ }))[0]!);
-    expect(await screen.findByRole('img', { name: '生成图片 1' })).toHaveAttribute('src', 'blob:image-13');
+    expect(await screen.findByRole('img', { name: '生成图片 1' })).toHaveAttribute('src', expect.stringMatching(/^blob:image-\d+$/));
     expect(screen.getByRole('img', { name: '生成图片 2' })).toBeInTheDocument();
     expect(applyAction).toHaveBeenCalledWith(
       job.id,

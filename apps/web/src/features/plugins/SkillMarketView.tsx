@@ -193,6 +193,7 @@ export function SkillMarketView({
             role="group"
           >
             <button
+              aria-label={`${l('已安装', 'Installed')} ${installedCount}`}
               aria-pressed={status === 'installed'}
               className={status === 'installed' ? 'is-active' : ''}
               onClick={() => {
@@ -207,6 +208,7 @@ export function SkillMarketView({
               <b>{installedCount}</b>
             </button>
             <button
+              aria-label={`${l('全部', 'All')} ${baseResult.entries.length}`}
               aria-pressed={category === null && status === 'all'}
               className={category === null && status === 'all' ? 'is-active' : ''}
               onClick={() => {
@@ -221,6 +223,7 @@ export function SkillMarketView({
             </button>
             {baseResult.categories.map((item) => (
               <button
+                aria-label={`${item.name} ${item.count}`}
                 aria-pressed={category === item.id}
                 className={category === item.id ? 'is-active' : ''}
                 key={item.id}

@@ -3364,5 +3364,16 @@
   "Source order": "Eredeti sorrend",
   "By score": "Pontszám szerint",
   "Selection reason": "A kiválasztás oka",
-  "No selection reason is available for this clip.": "A klip kiválasztásának indoka nem érhető el."
+  "No selection reason is available for this clip.": "A klip kiválasztásának indoka nem érhető el.",
+  "Voiceover": "Hangalámondás",
+  "Text to Video": "Szövegből videó",
+  "Image to Video": "Képből videó",
+  "Stickman Animation": "Pálcikaember-animáció",
+  "Video Transcription": "Videó átirata",
+  "Text to Image": "Szövegből kép",
+  "Image to Image": "Képből kép",
+  "Cover Generator": "Borítógenerátor",
+  "Text": "Szöveg",
+  "Audio Transcription": "Hang átirata",
+  "Creation navigation": "Létrehozás navigáció"
 }

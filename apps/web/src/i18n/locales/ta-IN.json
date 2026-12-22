@@ -3364,5 +3364,16 @@
   "Source order": "அசல் வரிசை",
   "By score": "மதிப்பெண்ணின்படி",
   "Selection reason": "தேர்வுக்கான காரணம்",
-  "No selection reason is available for this clip.": "இந்தக் கிளிப்பைத் தேர்ந்தெடுத்ததற்கான காரணம் இல்லை."
+  "No selection reason is available for this clip.": "இந்தக் கிளிப்பைத் தேர்ந்தெடுத்ததற்கான காரணம் இல்லை.",
+  "Voiceover": "குரல்வழி",
+  "Text to Video": "உரையிலிருந்து வீடியோ",
+  "Image to Video": "படத்திலிருந்து வீடியோ",
+  "Stickman Animation": "ஸ்டிக்மேன் அனிமேஷன்",
+  "Video Transcription": "வீடியோ படியெடுப்பு",
+  "Text to Image": "உரையிலிருந்து படம்",
+  "Image to Image": "படத்திலிருந்து படம்",
+  "Cover Generator": "அட்டை உருவாக்கி",
+  "Text": "உரை",
+  "Audio Transcription": "ஆடியோ படியெடுப்பு",
+  "Creation navigation": "உருவாக்க வழிசெலுத்தல்"
 }

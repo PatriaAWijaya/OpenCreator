@@ -3364,5 +3364,16 @@
   "Source order": "Urutan asli",
   "By score": "Menurut skor",
   "Selection reason": "Alasan pemilihan",
-  "No selection reason is available for this clip.": "Tidak ada keterangan mengapa klip ini dipilih."
+  "No selection reason is available for this clip.": "Tidak ada keterangan mengapa klip ini dipilih.",
+  "Voiceover": "Pengisi Suara",
+  "Text to Video": "Teks ke Video",
+  "Image to Video": "Gambar ke Video",
+  "Stickman Animation": "Animasi Stickman",
+  "Video Transcription": "Transkripsi Video",
+  "Text to Image": "Teks ke Gambar",
+  "Image to Image": "Gambar ke Gambar",
+  "Cover Generator": "Pembuat Sampul",
+  "Text": "Teks",
+  "Audio Transcription": "Transkripsi Audio",
+  "Creation navigation": "Navigasi Pembuatan"
 }

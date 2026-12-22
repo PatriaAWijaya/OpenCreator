@@ -3364,5 +3364,16 @@
   "Source order": "Ordinea originală",
   "By score": "După scor",
   "Selection reason": "Motivul selecției",
-  "No selection reason is available for this clip.": "Nu este disponibil niciun motiv pentru selectarea acestui clip."
+  "No selection reason is available for this clip.": "Nu este disponibil niciun motiv pentru selectarea acestui clip.",
+  "Voiceover": "Voce off",
+  "Text to Video": "Text în video",
+  "Image to Video": "Imagine în video",
+  "Stickman Animation": "Animație Stickman",
+  "Video Transcription": "Transcriere video",
+  "Text to Image": "Text în imagine",
+  "Image to Image": "Imagine în imagine",
+  "Cover Generator": "Generator de copertă",
+  "Text": "Text",
+  "Audio Transcription": "Transcriere audio",
+  "Creation navigation": "Navigare creație"
 }

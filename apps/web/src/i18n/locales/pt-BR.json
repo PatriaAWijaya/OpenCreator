@@ -3364,5 +3364,16 @@
   "Source order": "Ordem original",
   "By score": "Por nota",
   "Selection reason": "Motivo da seleção",
-  "No selection reason is available for this clip.": "Não há uma justificativa disponível para a seleção deste clipe."
+  "No selection reason is available for this clip.": "Não há uma justificativa disponível para a seleção deste clipe.",
+  "Voiceover": "Narração",
+  "Text to Video": "Texto para vídeo",
+  "Image to Video": "Imagem para vídeo",
+  "Stickman Animation": "Animação de stickman",
+  "Video Transcription": "Transcrição de vídeo",
+  "Text to Image": "Texto para imagem",
+  "Image to Image": "Imagem para imagem",
+  "Cover Generator": "Gerador de capas",
+  "Text": "Texto",
+  "Audio Transcription": "Transcrição de áudio",
+  "Creation navigation": "Navegação de criação"
 }

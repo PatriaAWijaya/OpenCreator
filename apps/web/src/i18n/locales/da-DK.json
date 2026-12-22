@@ -3364,5 +3364,16 @@
   "Source order": "Oprindelig rækkefølge",
   "By score": "Efter score",
   "Selection reason": "Begrundelse for valg",
-  "No selection reason is available for this clip.": "Der er ingen begrundelse for valget af dette klip."
+  "No selection reason is available for this clip.": "Der er ingen begrundelse for valget af dette klip.",
+  "Voiceover": "Voiceover",
+  "Text to Video": "Tekst til video",
+  "Image to Video": "Billede til video",
+  "Stickman Animation": "Stickman-animation",
+  "Video Transcription": "Videotranskription",
+  "Text to Image": "Tekst til billede",
+  "Image to Image": "Billede til billede",
+  "Cover Generator": "Covergenerator",
+  "Text": "Tekst",
+  "Audio Transcription": "Lydtranskription",
+  "Creation navigation": "Oprettelsesnavigation"
 }
