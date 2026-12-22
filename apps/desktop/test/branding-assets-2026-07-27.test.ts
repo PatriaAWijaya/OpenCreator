@@ -73,7 +73,7 @@ describe('品牌资源', () => {
     expect(traySvg).not.toContain('<rect');
 
     const builderConfig = readFileSync(resolve(desktopRoot, 'electron-builder.yml'), 'utf8');
-    expect(builderConfig).toMatch(/mac:[\s\S]*?icon: resources\/icon\.png/);
+    expect(builderConfig).toMatch(/mac:[\s\S]*?icon: resources\/icon\.icns/);
     expect(builderConfig).toMatch(/win:[\s\S]*?icon: resources\/icon-win\.png/);
   });
 

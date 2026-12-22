@@ -56,7 +56,7 @@ describe('Desktop release runtime regressions', () => {
     }
     expect(runtimePackage.dependencies).toMatchObject({
       '@iarna/toml': '2.2.5',
-      'cross-spawn': '7.0.6',
+      'cross-spawn': '7.1.2',
       fastify: '5.12.2',
       sharp: '0.35.5',
       toml: '5.0.1',
