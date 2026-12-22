@@ -95,3 +95,38 @@ if (typeof rangePrototype.getClientRects !== 'function') {
     }
   });
 }
+
+// jsdom 29 Blob lacks stream(), which Node's undici Response constructor
+// calls for Blob bodies; real browsers implement it. Remove when jsdom does.
+if (typeof Blob.prototype.stream !== 'function') {
+  Object.defineProperty(Blob.prototype, 'stream', {
+    configurable: true,
+    writable: true,
+    value(this: Blob): ReadableStream<Uint8Array> {
+      return new ReadableStream<Uint8Array>({
+        start: async controller => {
+          controller.enqueue(new Uint8Array(await this.arrayBuffer()));
+          controller.close();
+        }
+      });
+    }
+  });
+}
+
+// Node's undici Response does not recognize jsdom Blob bodies (it throws
+// "object.stream is not a function" on Node 22 and stringifies the Blob on
+// Node 24). Convert Blob bodies to their stream so mocks behave like a
+// browser fetch Response. Remove when jsdom/undici interop is fixed.
+const NativeResponse = globalThis.Response;
+class BlobAwareResponse extends NativeResponse {
+  constructor(body?: BodyInit | null, init?: ResponseInit) {
+    if (body instanceof Blob) {
+      const headers = new Headers(init?.headers);
+      if (body.type && !headers.has('content-type')) headers.set('content-type', body.type);
+      super(body.stream() as BodyInit, { ...init, headers });
+    } else {
+      super(body, init);
+    }
+  }
+}
+globalThis.Response = BlobAwareResponse;
