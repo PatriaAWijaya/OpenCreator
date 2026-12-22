@@ -202,14 +202,17 @@ describe('creator telemetry outbox', () => {
     const path = join(tempDir, 'app.sqlite');
     let db = openRuntimeDatabase(path);
     let outbox = createCreatorTelemetryOutbox(db, { maxPendingEvents: 50 });
-    outbox.enqueue(event(), 'attempt:task_finished');
-    outbox.enqueue({ ...event(), event_id: 'c5a6e39d-383e-4a24-bfba-5563a6b72dd1' }, 'attempt:task_finished');
+    // The events route drops entries older than 30 days, so the fixture
+    // must carry a current timestamp instead of the fixed event() date.
+    const fixture = { ...event(), occurred_at: new Date().toISOString() };
+    outbox.enqueue(fixture, 'attempt:task_finished');
+    outbox.enqueue({ ...fixture, event_id: 'c5a6e39d-383e-4a24-bfba-5563a6b72dd1' }, 'attempt:task_finished');
     expect(outbox.count()).toBe(1);
     db.close();
 
     db = openRuntimeDatabase(path);
     outbox = createCreatorTelemetryOutbox(db);
-    expect(outbox.list()).toEqual([event()]);
+    expect(outbox.list()).toEqual([fixture]);
     const app = Fastify();
     void registerTelemetryRoutes(app, outbox);
     return app.ready().then(async () => {
