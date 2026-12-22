@@ -15,12 +15,12 @@ import {
 } from '../../src/creator/templates/registry.js';
 
 describe('creator template registry', () => {
-  it('defaults video clips to three source-format outputs', () => {
+  it('defaults video clips to three clips', () => {
     const template = createAutoClipTemplate();
 
     expect(template.inputSchema.parse({})).toMatchObject({
       clipCount: 3,
-      aspectRatio: 'source'
+      duration: '90-180'
     });
   });
 

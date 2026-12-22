@@ -212,6 +212,7 @@ describe('creator video download', () => {
     expect(resumed.statusCode).toBe(202);
     const stage = resumed.json().stage;
     await fixture.wait(stage.id, 'running');
+    await expect.poll(() => fixture.attempts.length).toBeGreaterThan(1);
     expect(fixture.attempts[1]).toMatchObject({ workdir: fixture.attempts[0]!.workdir, partial: 'downloaded-first-part' });
     await fixture.control(stage.id, 'pause');
     await fixture.wait(stage.id, 'interrupted');
@@ -274,11 +275,8 @@ describe('creator video download', () => {
       expect.objectContaining({ task_id: initial.id })
     ]));
     expect((await request('GET', `${preflightPath}&launch=1`)).json()).toMatchObject({ canStart: false });
-    await expect.poll(async () => (await request('GET', '/telemetry/task-events')).json().events).toEqual(expect.arrayContaining([
-      expect.objectContaining({ task_id: initial.id, feature: 'video-download', event_type: 'task_started' }),
-      expect.objectContaining({ task_id: initial.id, event_type: 'preflight_rejected', stage_id: 'download', execution_mode: 'local',
-        failure: { diagnostic: expect.objectContaining({ steps: [expect.objectContaining({ code: 'input-artifact:download_probe' })] }) } })
-    ]));
+    // BINDER Media Studio locks telemetry off, so launch preflight emits no task events.
+    expect((await request('GET', '/telemetry/task-events')).json().events).toEqual([]);
     const configured = await request(
       'POST',
       `/creator/jobs/${initial.id}/actions`,
