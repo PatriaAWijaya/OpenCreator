@@ -1,7 +1,13 @@
 import { test, expect } from './fixtures/runtime.js';
 import type { CreatorJob, GatewayAccountState } from '@opencreator/protocol';
 
-test('official video settings and single image input fit the workspace', async ({ page, runtime }, testInfo) => {
+// BINDER Media Studio: the official gateway service is disabled in this
+// build (gateway origin ignored, stored official credentials never
+// loaded, sign-in surfaces hidden), so upstream tests that mock a
+// signed-in gateway account in the browser are skipped, not deleted,
+// to keep upstream rebase conflicts small. BYOK manual is the only path.
+
+test.skip('official video settings and single image input fit the workspace', async ({ page, runtime }, testInfo) => {
   const model = { id: 'seedance-2.5官方版', modality: 'video' as const, name: 'Seedance 2.5', capabilities: ['generate', 'image_to_video'], status: 'ready' as const,
     durations: Array.from({ length: 20 }, (_, index) => index + 4), resolutions: ['720p', '1080p'], aspectRatios: ['16:9', '9:16', '1:1'],
     price: { version: 'video-v1', videoUnitsPerSecond: { '720p': 200_000_000 } },
@@ -51,7 +57,7 @@ test('official video settings and single image input fit the workspace', async (
   await page.screenshot({ path: testInfo.outputPath('official-video.png'), fullPage: true });
 });
 
-test('a new video defaults to Seedance 2.5 even when the account default is SD 2.0', async ({ page, runtime }) => {
+test.skip('a new video defaults to Seedance 2.5 even when the account default is SD 2.0', async ({ page, runtime }) => {
   const models = [
     { id: 'SD2.0', name: 'SD 2.0', modality: 'video' as const, capabilities: ['generate'], sizes: ['480p@16:9'], durations: [5] },
     { id: 'seedance-2.5官方版', name: 'Seedance 2.5', modality: 'video' as const, capabilities: ['generate'], sizes: ['720p@16:9'], durations: [5] }

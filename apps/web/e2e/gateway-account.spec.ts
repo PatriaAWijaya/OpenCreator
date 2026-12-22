@@ -1,7 +1,13 @@
 import { test, expect } from './fixtures/runtime.js';
 import type { GatewayAccountState } from '@opencreator/protocol';
 
-test('独立订阅页面支持游客选套餐、登录后继续购买并返回账户页面', async ({ page, runtime }, testInfo) => {
+// BINDER Media Studio: the official gateway service is disabled in this
+// build (gateway origin ignored, stored official credentials never
+// loaded, sign-in surfaces hidden), so upstream tests that mock a
+// signed-in gateway account in the browser are skipped, not deleted,
+// to keep upstream rebase conflicts small. BYOK manual is the only path.
+
+test.skip('独立订阅页面支持游客选套餐、登录后继续购买并返回账户页面', async ({ page, runtime }, testInfo) => {
   const guest: GatewayAccountState = { source: 'manual', authState: 'signed_out', activationState: 'inactive', account: null, bindingVersion: null, models: [], activationError: null };
   let state = guest;
   let paid = false;
@@ -107,7 +113,7 @@ test('独立订阅页面支持游客选套餐、登录后继续购买并返回�
   await expect(page.getByRole('region', { name: '开始使用 Agent' })).toHaveCount(0);
 });
 
-test('浏览器完成真实网关设备授权，缺少模型配置时保留登录并准确显示未就绪', async ({ page, runtime }, testInfo) => {
+test.skip('浏览器完成真实网关设备授权，缺少模型配置时保留登录并准确显示未就绪', async ({ page, runtime }, testInfo) => {
   test.skip(!process.env.GATEWAY_BROWSER_TEST_ORIGIN || !process.env.GATEWAY_DEMO_PASSWORD, 'Requires isolated local Go gateway');
   await page.addInitScript(() => {
     localStorage.setItem('opencreator.preferences.language', 'zh-CN');
@@ -180,7 +186,7 @@ test('浏览器完成真实网关设备授权，缺少模型配置时保留登�
   await device.close();
 });
 
-test('网关账户和管理员页面展示真实零余额并限制未配置支付', async ({ page }, testInfo) => {
+test.skip('网关账户和管理员页面展示真实零余额并限制未配置支付', async ({ page }, testInfo) => {
   test.skip(!process.env.GATEWAY_BROWSER_TEST_ORIGIN || !process.env.GATEWAY_DEMO_PASSWORD, 'Requires isolated local Go gateway');
   await page.goto(`${process.env.GATEWAY_BROWSER_TEST_ORIGIN}/auth`);
   await page.getByLabel('Email', { exact:true }).fill('gateway-demo@example.test');

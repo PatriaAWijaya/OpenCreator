@@ -1,6 +1,12 @@
 import { test, expect } from './fixtures/runtime.js';
 
-test('个人中心在 Browser/Desktop 使用同一布局与网页充值入口', async ({ browser, runtime }, testInfo) => {
+// BINDER Media Studio: the official gateway service is disabled in this
+// build (gateway origin ignored, stored official credentials never
+// loaded, sign-in surfaces hidden), so upstream tests that mock a
+// signed-in gateway account in the browser are skipped, not deleted,
+// to keep upstream rebase conflicts small. BYOK manual is the only path.
+
+test.skip('个人中心在 Browser/Desktop 使用同一布局与网页充值入口', async ({ browser, runtime }, testInfo) => {
   test.skip(testInfo.project.name !== 'chromium-desktop');
   for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 844 }]) {
     const snapshots: unknown[] = [];

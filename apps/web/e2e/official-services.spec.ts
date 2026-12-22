@@ -1,7 +1,13 @@
 import { test, expect } from './fixtures/runtime.js';
 import { createDefaultCreatorServicesConfig, type GatewayAccountState } from '@opencreator/protocol';
 
-test('登录只显示官方模型，退出登录后恢复用户配置', async ({ page, runtime }, testInfo) => {
+// BINDER Media Studio: the official gateway service is disabled in this
+// build (gateway origin ignored, stored official credentials never
+// loaded, sign-in surfaces hidden), so upstream tests that mock a
+// signed-in gateway account in the browser are skipped, not deleted,
+// to keep upstream rebase conflicts small. BYOK manual is the only path.
+
+test.skip('登录只显示官方模型，退出登录后恢复用户配置', async ({ page, runtime }, testInfo) => {
   const custom = createDefaultCreatorServicesConfig();
   custom.llm = { source: 'custom', baseUrl: 'https://personal.example.test/v1', apiKey: 'personal-test-key', model: 'personal-model', jsonMode: true };
   custom.transcription.provider = 'openai';
